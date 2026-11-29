@@ -3,8 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useProfile from "../hooks/useProfile";
-import NotificationBell from "./NotificationBell";
+import VerifiedBadge from "./VerifiedBadge";
 import "./style/appheader.css";
+import NotificationBell from "./NotificationBell";
+
+const csulendsLogo = "/csu-icon.svg";
 
 // Top bar for pages students see after logging in.
 // Props: searchValue and onSearchChange (the Browse page owns the search text).
@@ -20,7 +23,8 @@ export default function AppHeader({
   const menuRef = useRef(null);
 
   const user = session?.user;
-  const name = user?.user_metadata?.full_name || user?.email || "";
+  const name =
+    user?.user_metadata?.full_name || user?.email || user?.is_verified || "";
   const initial = name ? name.trim()[0].toUpperCase() : "?";
 
   // Close the menu when clicking outside it or pressing Escape.
@@ -48,7 +52,9 @@ export default function AppHeader({
   return (
     <header className="app-header">
       <Link to="/browse" className="app-header-brand">
-        <span className="app-header-dot" />
+        <span className="app-header-dot">
+          <img src={csulendsLogo}></img>
+        </span>
         CSULends
       </Link>
 
@@ -86,11 +92,10 @@ export default function AppHeader({
         <Link to="/requests" className="app-header-link">
           Requests
         </Link>
+        <NotificationBell />
         <Link to="/lend" className="app-header-lend">
           + Lend an item
         </Link>
-
-        <NotificationBell />
 
         <div className="app-header-menu" ref={menuRef}>
           <button
@@ -108,6 +113,9 @@ export default function AppHeader({
             <div className="app-header-dropdown" role="menu">
               <div className="app-header-user">
                 <strong>{user?.user_metadata?.full_name || "Student"}</strong>
+                <span>
+                  {profile?.is_verified && <VerifiedBadge size="sm" />}
+                </span>
                 <span>{user?.email}</span>
               </div>
               <Link to="/profile" className="app-header-item" role="menuitem">
