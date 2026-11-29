@@ -1,0 +1,62 @@
+.notifpage {
+  min-height: 100vh;
+  background: var(--primary-background-color, #f6f8fa);
+  color: var(--primary-font-color, #12202e);
+  font-family: var(--font-family, Poppins, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+
+.notifpage-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 36px 56px 72px;
+}
+
+.notifpage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.notifpage-head h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.notifpage-head button {
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 11px;
+  background: var(--background-color, #ffffff);
+  color: var(--primary-font-color, #12202e);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notifpage-sub {
+  margin: 8px 0 22px;
+  font-size: 15px;
+  color: var(--muted-font-color, #667385);
+}
+
+.notifpage-card {
+  padding: 8px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 22px;
+  background: var(--background-color, #ffffff);
+}
+
+@media (max-width: 900px) {
+  .notifpage-main {
+    padding: 22px 20px calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .notifpage-head h1 {
+    font-size: 28px;
+  }
+}

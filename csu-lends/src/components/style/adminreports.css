@@ -1,0 +1,213 @@
+.adminreports-intro {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted-font-color, #667385);
+}
+
+.adminreport {
+  padding: 20px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 22px;
+  background: var(--background-color, #ffffff);
+}
+
+.adminreport-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.adminreport-top h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.adminreport-top p {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  color: var(--muted-font-color, #667385);
+}
+
+.adminreport-top strong {
+  color: var(--primary-font-color, #12202e);
+}
+
+.adminreport-pill {
+  flex: none;
+  padding: 3px 12px;
+  border-radius: 10px;
+  background: var(--surface-color, #eef1f5);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-font-color, #667385);
+}
+
+.adminreport-pill.is-action {
+  background: var(--warning-background, #fcefd0);
+  color: var(--warning-color, #a8690f);
+}
+
+.adminreport-details {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-color, #eef1f5);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.adminreport h3 {
+  margin: 16px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--muted-font-color, #667385);
+}
+
+.adminreport-context {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adminreport-context li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--primary-background-color, #f6f8fa);
+  font-size: 13.5px;
+}
+
+.adminreport-context li.is-reported {
+  border: 2px solid var(--error-color, #d92d20);
+  background: var(--error-background, #feeceb);
+}
+
+.adminreport-context li.is-system {
+  font-style: italic;
+  color: var(--muted-font-color, #667385);
+}
+
+.adminreport-role {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-font-color, #667385);
+}
+
+.adminreport-body {
+  word-break: break-word;
+}
+
+.adminreport-context small {
+  font-size: 11.5px;
+  color: var(--muted-font-color, #667385);
+}
+
+.adminreport-note {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  color: var(--muted-font-color, #667385);
+}
+
+.adminreport-error {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--error-background, #feeceb);
+  color: var(--error-text-color, #b42318);
+  font-size: 13.5px;
+}
+
+.adminreport-decide {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color, #e3e8ee);
+}
+
+.adminreport-decide label {
+  display: block;
+  margin: 10px 0 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.adminreport-decide label:first-child {
+  margin-top: 0;
+}
+
+.adminreport-decide textarea,
+.adminreport-decide select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 12px;
+  background: var(--background-color, #ffffff);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.adminreport-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.adminreport-btn {
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adminreport-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.adminreport-btn--action {
+  background: var(--primary-color, #2557e8);
+  color: #ffffff;
+}
+
+.adminreport-btn--plain {
+  background: var(--surface-color, #eef1f5);
+  color: var(--primary-font-color, #12202e);
+}
+
+.adminreport-btn:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .adminreport-context li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .adminreport-btn {
+    flex: 1;
+  }
+
+  .adminreport-decide textarea,
+  .adminreport-decide select {
+    font-size: 16px; /* stops iPhones from zooming in when the field is tapped */
+  }
+}

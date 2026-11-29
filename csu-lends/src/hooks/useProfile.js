@@ -11,32 +11,25 @@ export default function useProfile() {
 
   useEffect(() => {
     if (sessionLoading) return;
-
     if (!userId) {
       setProfile(null);
       setLoading(false);
-      console.log("No logged-in user");
       return;
     }
 
     let active = true;
-
-    const fetchProfile = async () => {
-      setLoading(true);
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, program, is_admin")
-        .eq("id", userId)
-        .maybeSingle();
-
-      if (active) {
-        setProfile(data);
-        setLoading(false);
-      }
-    };
-
-    fetchProfile();
+    setLoading(true);
+    supabase
+      .from("profiles")
+      .select("id, full_name, program, is_admin, is_verified")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) {
+          setProfile(data);
+          setLoading(false);
+        }
+      });
 
     return () => {
       active = false;

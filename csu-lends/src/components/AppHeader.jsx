@@ -3,9 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useProfile from "../hooks/useProfile";
+import NotificationBell from "./NotificationBell";
 import "./style/appheader.css";
-
-const csulendsLogo = "/csu-icon.svg";
 
 // Top bar for pages students see after logging in.
 // Props: searchValue and onSearchChange (the Browse page owns the search text).
@@ -49,9 +48,7 @@ export default function AppHeader({
   return (
     <header className="app-header">
       <Link to="/browse" className="app-header-brand">
-        <span className="app-header-dot">
-          <img src={csulendsLogo}></img>
-        </span>
+        <span className="app-header-dot" />
         CSULends
       </Link>
 
@@ -92,6 +89,8 @@ export default function AppHeader({
         <Link to="/lend" className="app-header-lend">
           + Lend an item
         </Link>
+
+        <NotificationBell />
 
         <div className="app-header-menu" ref={menuRef}>
           <button
