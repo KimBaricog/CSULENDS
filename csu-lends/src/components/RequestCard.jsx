@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { formatFee } from "../lib/itemOptions";
 import TrustCard from "./TrustCard";
+import useCountdown from "../hooks/useCountdown";
+import { formatCountdown } from "../lib/chat";
 import "./style/requestcard.css";
 
 const STATUS = {
@@ -19,16 +21,20 @@ const formatDay = (value) =>
     day: "numeric",
   });
 
+// Small line that counts down to the moment a finished loan's chat is deleted.
+function ChatCountdown({ closesAt }) {
+  const remaining = useCountdown(closesAt);
+  if (remaining === null) return null;
+  return (
+    <p className="reqcard-clock" role="status">
+      {remaining > 0 ? `Chat will be deleted in ${formatCountdown(remaining)}.` : "Chat is being deleted."}
+    </p>
+  );
+}
+
 // One request. mode is "borrowing" (I asked for someone's item) or "lending" (someone asked for mine).
 // onChangeStatus(request, newStatus) returns null on success, or an error message.
-export default function RequestCard({
-  request,
-  mode,
-  onChangeStatus,
-  summary,
-  myReview,
-  onRate,
-}) {
+export default function RequestCard({ request, mode, onChangeStatus, summary, myReview, onRate, chat, onOpenChat, receipt, onOpenReceipt }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -55,53 +61,38 @@ export default function RequestCard({
       {item?.photo_url ? (
         <img src={item.photo_url} alt="" className="reqcard-photo" />
       ) : (
-        <div
-          className="reqcard-photo reqcard-photo--empty"
-          aria-hidden="true"
-        />
+        <div className="reqcard-photo reqcard-photo--empty" aria-hidden="true" />
       )}
 
       <div className="reqcard-body">
         <div className="reqcard-top">
           <h2>{item?.name || "Item no longer available"}</h2>
           <span className={`reqcard-pill ${status.className}`}>
-            {lending && request.status === "pending"
-              ? "New request"
-              : status.text}
+            {lending && request.status === "pending" ? "New request" : status.text}
           </span>
         </div>
 
         <p className="reqcard-person">
           {lending ? "Requested by" : "Owner:"}{" "}
           {otherId ? (
-            <Link to={`/students/${otherId}`} className="reqcard-link">
-              <strong>{otherName}</strong>
-            </Link>
+            <Link to={`/students/${otherId}`} className="reqcard-link"><strong>{otherName}</strong></Link>
           ) : (
             <strong>{otherName}</strong>
           )}
           {lending && otherPerson?.program ? ` · ${otherPerson.program}` : ""}
         </p>
 
-        <TrustCard
-          compact
-          role={lending ? "borrower" : "lender"}
-          summary={summary}
-        />
+        <TrustCard compact role={lending ? "borrower" : "lender"} summary={summary} />
 
         <p className="reqcard-dates">
           {formatDay(request.start_date)} to {formatDay(request.end_date)}
           <span>
             {request.total_fee > 0 ? `₱${request.total_fee} total` : "Free"}
-            {item &&
-              request.total_fee > 0 &&
-              ` (${formatFee(item.fee_per_day)})`}
+            {item && request.total_fee > 0 && ` (${formatFee(item.fee_per_day)})`}
           </span>
         </p>
 
-        {request.message && (
-          <p className="reqcard-message">“{request.message}”</p>
-        )}
+        {request.message && <p className="reqcard-message">“{request.message}”</p>}
 
         {request.status === "accepted" && item && (
           <p className="reqcard-info">
@@ -111,13 +102,24 @@ export default function RequestCard({
           </p>
         )}
 
-        {error && (
-          <p className="reqcard-error" role="alert">
-            {error}
-          </p>
-        )}
+        {chat?.returned_at && <ChatCountdown closesAt={chat.closes_at} />}
+
+        {error && <p className="reqcard-error" role="alert">{error}</p>}
 
         <div className="reqcard-actions">
+          {chat && (request.status === "accepted" || request.status === "returned") && onOpenChat && (
+            <button type="button" className="reqcard-btn reqcard-btn--chat" onClick={() => onOpenChat(request)}>
+              Chat
+              {chat.unread > 0 && <span className="reqcard-unread">{chat.unread}</span>}
+            </button>
+          )}
+
+          {receipt && onOpenReceipt && (
+            <button type="button" className="reqcard-btn reqcard-btn--plain" onClick={() => onOpenReceipt(receipt)}>
+              Receipt {receipt.receipt_code}
+            </button>
+          )}
+
           {!lending && request.status === "pending" && (
             <button
               type="button"
@@ -131,12 +133,7 @@ export default function RequestCard({
 
           {lending && request.status === "pending" && (
             <>
-              <button
-                type="button"
-                className="reqcard-btn reqcard-btn--primary"
-                disabled={busy}
-                onClick={() => change("accepted")}
-              >
+              <button type="button" className="reqcard-btn reqcard-btn--primary" disabled={busy} onClick={() => change("accepted")}>
                 {busy ? "Saving..." : "Accept"}
               </button>
               <button
@@ -161,26 +158,18 @@ export default function RequestCard({
             </button>
           )}
 
-          {request.status === "returned" &&
-            onRate &&
-            (myReview ? (
+          {request.status === "returned" && onRate && (
+            myReview ? (
               <div className="reqcard-rated">
-                <span>
-                  You rated {firstName} <strong>★ {myReview.rating}</strong>
-                </span>
-                <button type="button" onClick={() => onRate(request)}>
-                  Change
-                </button>
+                <span>You rated {firstName} <strong>★ {myReview.rating}</strong></span>
+                <button type="button" onClick={() => onRate(request)}>Change</button>
               </div>
             ) : (
-              <button
-                type="button"
-                className="reqcard-btn reqcard-btn--rate"
-                onClick={() => onRate(request)}
-              >
+              <button type="button" className="reqcard-btn reqcard-btn--rate" onClick={() => onRate(request)}>
                 ★ Rate {firstName}
               </button>
-            ))}
+            )
+          )}
         </div>
       </div>
     </article>

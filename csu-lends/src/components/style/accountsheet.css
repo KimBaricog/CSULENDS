@@ -42,22 +42,38 @@
   font-weight: 700;
 }
 
-.account-user strong,
-.account-user span,
-.account-user small {
-  display: block;
+.account-text {
+  min-width: 0;
 }
 
-.account-user strong {
+.account-namerow {
+  display: flex;
+  align-items: center;
+}
+
+.account-namerow strong {
   font-size: 16px;
 }
 
-.account-user span,
-.account-user small {
+.account-email,
+.account-program {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 13px;
   color: var(--muted-font-color, #667385);
+}
+
+.account-count {
+  float: right;
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--error-color, #d92d20);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
 }
 
 .account-item {

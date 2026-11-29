@@ -6,6 +6,8 @@ import AdminReview from "../components/AdminReview";
 import AdminUsers from "../components/AdminUsers";
 import AdminIssues from "../components/AdminIssues";
 import AdminVerifications from "../components/AdminVerifications";
+import AdminReports from "../components/AdminReports";
+import { sweepChatMedia } from "../lib/chatCleanup";
 import { buildChecks, countIssues } from "../lib/adminChecks";
 import "./style/adminpanel.css";
 import "../components/style/admindashboard.css";
@@ -16,6 +18,7 @@ const SECTIONS = [
   { key: "overview", label: "Overview" },
   { key: "review", label: "Review" },
   { key: "verify", label: "Verify" },
+  { key: "reports", label: "Reports" },
   { key: "users", label: "Users" },
   { key: "issues", label: "Issues" },
 ];
@@ -27,6 +30,7 @@ export default function AdminPanel() {
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
   const [verifyPending, setVerifyPending] = useState(0);
+  const [reportsOpen, setReportsOpen] = useState(0);
 
   const loadStats = useCallback(async () => {
     const { data, error: rpcError } = await supabase.rpc("admin_dashboard");
@@ -35,7 +39,7 @@ export default function AdminPanel() {
       setError(
         rpcError.code === "PGRST202"
           ? "The dashboard is not set up yet. Run csulends_admin_dashboard.sql in the Supabase SQL Editor."
-          : "Could not load the dashboard numbers. Check that you are an admin.",
+          : "Could not load the dashboard numbers. Check that you are an admin."
       );
     } else {
       setStats(data);
@@ -48,7 +52,18 @@ export default function AdminPanel() {
       .select("id", { count: "exact", head: true })
       .eq("status", "pending");
     setVerifyPending(count ?? 0);
+    // Open message reports (0 if messaging is not set up yet).
+    const { count: reportCount } = await supabase
+      .from("message_reports")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open");
+    setReportsOpen(reportCount ?? 0);
     setLoading(false);
+  }, []);
+
+  // Remove the files of chats that were already deleted (an admin can clear everyone's).
+  useEffect(() => {
+    sweepChatMedia(null, { all: true });
   }, []);
 
   // Load once, then refresh every 30 seconds while the page is open and visible.
@@ -66,12 +81,10 @@ export default function AdminPanel() {
 
   const badgeFor = (key) => {
     if (!stats) return null;
-    if (key === "review" && stats.items.pending > 0)
-      return { value: stats.items.pending, tone: "" };
-    if (key === "verify" && verifyPending > 0)
-      return { value: verifyPending, tone: "" };
-    if (key === "issues" && issueCount > 0)
-      return { value: issueCount, tone: hasProblem ? "problem" : "warn" };
+    if (key === "review" && stats.items.pending > 0) return { value: stats.items.pending, tone: "" };
+    if (key === "verify" && verifyPending > 0) return { value: verifyPending, tone: "" };
+    if (key === "reports" && reportsOpen > 0) return { value: reportsOpen, tone: "warn" };
+    if (key === "issues" && issueCount > 0) return { value: issueCount, tone: hasProblem ? "problem" : "warn" };
     return null;
   };
 
@@ -88,16 +101,10 @@ export default function AdminPanel() {
           <div className="admin-refresh">
             {updatedAt && (
               <span>
-                Updated{" "}
-                {updatedAt.toLocaleTimeString(undefined, {
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
+                Updated {updatedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
               </span>
             )}
-            <button type="button" onClick={loadStats}>
-              Refresh
-            </button>
+            <button type="button" onClick={loadStats}>Refresh</button>
           </div>
         </header>
 
@@ -114,23 +121,13 @@ export default function AdminPanel() {
                 onClick={() => setSection(s.key)}
               >
                 {s.label}
-                {badge && (
-                  <span
-                    className={`admin-badge ${badge.tone ? `admin-badge--${badge.tone}` : ""}`}
-                  >
-                    {badge.value}
-                  </span>
-                )}
+                {badge && <span className={`admin-badge ${badge.tone ? `admin-badge--${badge.tone}` : ""}`}>{badge.value}</span>}
               </button>
             );
           })}
         </nav>
 
-        {error && (
-          <p className="admin-state admin-state--error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <p className="admin-state admin-state--error" role="alert">{error}</p>}
 
         {section === "overview" && (
           <>
@@ -150,13 +147,9 @@ export default function AdminPanel() {
 
         {section === "review" && <AdminReview onChanged={loadStats} />}
         {section === "verify" && <AdminVerifications onChanged={loadStats} />}
+        {section === "reports" && <AdminReports onChanged={loadStats} />}
         {section === "users" && <AdminUsers />}
-        {section === "issues" &&
-          (stats ? (
-            <AdminIssues checks={checks} onErrorsChanged={loadStats} />
-          ) : (
-            !error && <p className="admin-state">Loading...</p>
-          ))}
+        {section === "issues" && (stats ? <AdminIssues checks={checks} onErrorsChanged={loadStats} /> : !error && <p className="admin-state">Loading...</p>)}
       </main>
     </div>
   );

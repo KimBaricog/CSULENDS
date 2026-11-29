@@ -5,16 +5,16 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Browse from "./pages/Browse";
 import Lend from "./pages/Lend";
-import AdminPanel from "./pages/AdminPanel";
-import AdminRoute from "./components/AdminRoute";
-import ProtectedRoute from "./components/ProtectedRoute";
-import AppLayout from "./components/AppLayout";
 import Requests from "./pages/Requests";
 import Profile from "./pages/Profile";
 import StudentProfile from "./pages/StudentProfile";
+import Notifications from "./pages/Notifications";
+import AdminPanel from "./pages/AdminPanel";
+import ProtectedRoute from "./components/ProtectedRoute";
+import AdminRoute from "./components/AdminRoute";
+import AppLayout from "./components/AppLayout";
 
 // Temporary page for routes you have not built yet.
-// Replace each one with the real page when it is ready.
 function ComingSoon({ title }) {
   return (
     <div style={{ padding: "80px 24px", textAlign: "center" }}>
@@ -36,13 +36,16 @@ function App() {
           path="/forgot-password"
           element={<ComingSoon title="Forgot password" />}
         />
+
+        {/* Everything below needs a login. AppLayout adds the bottom bar, notifications, and chat counts. */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
+            <Route path="/browse" element={<Browse />} />
+            <Route path="/lend" element={<Lend />} />
+            <Route path="/requests" element={<Requests />} />
+            <Route path="/notifications" element={<Notifications />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/students/:id" element={<StudentProfile />} />
-            <Route path="/browse" element={<Browse />} />
-            <Route path="/requests" element={<Requests />} />
-            <Route path="/lend" element={<Lend />} />
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<AdminPanel />} />
             </Route>
