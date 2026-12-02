@@ -13,6 +13,7 @@ import AdminPanel from "./pages/AdminPanel";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 import AppLayout from "./components/AppLayout";
+import Chats from "./pages/Chats";
 
 // Temporary page for routes you have not built yet.
 function ComingSoon({ title }) {
@@ -50,6 +51,7 @@ function App() {
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<AdminPanel />} />
             </Route>
+            <Route path="/chats" element={<Chats />} />
           </Route>
         </Route>
 

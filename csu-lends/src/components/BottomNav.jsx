@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import AccountSheet from "./AccountSheet";
 import { useAppData } from "../context/AppData";
-import NotificationBell from "./NotificationBell";
 import "./style/bottomnav.css";
 
 const ICONS = {
@@ -54,6 +53,19 @@ const ICONS = {
       />
     </svg>
   ),
+  messages: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+      </g>
+    </svg>
+  ),
 };
 
 const itemClass = ({ isActive }) =>
@@ -72,15 +84,9 @@ export default function BottomNav() {
           Browse
         </NavLink>
 
+        {/* Requests has no unread count of its own, so no badge here. */}
         <NavLink to="/requests" className={itemClass}>
-          <span className="bottomnav-iconwrap">
-            {ICONS.requests}
-            {unreadChats > 0 && (
-              <span className="bottomnav-badge">
-                {unreadChats > 9 ? "9+" : unreadChats}
-              </span>
-            )}
-          </span>
+          <span className="bottomnav-iconwrap">{ICONS.requests}</span>
           Requests
         </NavLink>
 
@@ -94,7 +100,20 @@ export default function BottomNav() {
           {ICONS.plus}
         </NavLink>
 
-        <NotificationBell />
+        <NavLink
+          to="/chats"
+          className={itemClass}
+          aria-label={unreadChats > 0 ? "Chats, new messages" : "Chats"}
+        >
+          <span className="bottomnav-iconwrap">
+            {ICONS.messages}
+            {unreadChats > 0 && (
+              <span className="bottomnav-dot" aria-hidden="true" />
+            )}
+          </span>
+          Chats
+        </NavLink>
+
         <button
           type="button"
           className={`bottomnav-item ${accountOpen ? "is-active" : ""}`}
