@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import AppHeader from "../components/AppHeader";
 import MyListings from "../components/MyListings";
+import { compressImage } from "../lib/compressImage";
 import {
   CATEGORIES,
   CONDITIONS,
@@ -54,7 +55,7 @@ export default function Lend() {
     return () => URL.revokeObjectURL(url);
   }, [photo]);
 
-  const handlePhoto = (event) => {
+  const handlePhoto = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -66,7 +67,15 @@ export default function Lend() {
       setPhoto(null);
       return;
     }
-    if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
+
+    let smallFile = file;
+    try {
+      smallFile = await compressImage(file);
+    } catch {
+      // If compression fails, fall back to the original photo.
+    }
+
+    if (smallFile.size > MAX_PHOTO_MB * 1024 * 1024) {
       setErrors((prev) => ({
         ...prev,
         photo: `The photo must be under ${MAX_PHOTO_MB} MB.`,
@@ -75,7 +84,7 @@ export default function Lend() {
       return;
     }
     setErrors((prev) => ({ ...prev, photo: "" }));
-    setPhoto(file);
+    setPhoto(smallFile);
   };
 
   const validate = () => {
@@ -121,7 +130,11 @@ export default function Lend() {
     const path = `${userId}/${crypto.randomUUID()}.${EXTENSIONS[photo.type]}`;
     const { error: uploadError } = await supabase.storage
       .from("item-photos")
-      .upload(path, photo, { contentType: photo.type, upsert: false });
+      .upload(path, photo, {
+        contentType: photo.type,
+        cacheControl: "31536000", // browsers can cache the photo for a year
+        upsert: false,
+      });
 
     if (uploadError) {
       setSubmitting(false);

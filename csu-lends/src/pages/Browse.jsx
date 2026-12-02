@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
@@ -12,7 +12,8 @@ import { CATEGORIES, ITEM_STATUS, MAX_FEE } from "../lib/itemOptions";
 import BrowseSkeletal from "../components/skeletal-loading/BrowseSkeletal";
 import "./style/browse.css";
 
-const LOAD_LIMIT = 200;
+const PAGE_SIZE = 12; // items fetched per request
+const COUNT_LIMIT = 1000; // max rows scanned for the category counts
 
 const SORTS = {
   newest: "Newest first",
@@ -32,9 +33,42 @@ const ITEM_COLUMNS =
   "id, owner_id, name, description, category, condition, pickup_spot, max_days, fee_per_day, " +
   "photo_url, created_at, owner:profiles!owner_id(full_name)";
 
+// Search words match the name, description or category (done by the database).
+function applySearch(query, search) {
+  // Remove characters that have a special meaning inside a PostgREST filter.
+  const words = search.replace(/[,()%*\\]/g, " ").trim();
+  if (!words) return query;
+  return query.or(
+    `name.ilike.%${words}%,description.ilike.%${words}%,category.ilike.%${words}%`,
+  );
+}
+
+// The sidebar filters.
+function applyFilters(query, filters) {
+  if (filters.category !== "All")
+    query = query.eq("category", filters.category);
+  if (filters.freeOnly) query = query.eq("fee_per_day", 0);
+  query = query.lte("fee_per_day", filters.maxFee);
+  if (filters.pickups.length > 0)
+    query = query.in("pickup_spot", filters.pickups);
+  return query;
+}
+
+// Sorting. "id" is the last tiebreaker so pages never repeat or skip items.
+function applySort(query, sort) {
+  if (sort === "feeLow")
+    query = query.order("fee_per_day", { ascending: true });
+  else if (sort === "feeHigh")
+    query = query.order("fee_per_day", { ascending: false });
+  else if (sort === "name") query = query.order("name", { ascending: true });
+  else query = query.order("created_at", { ascending: false });
+  return query.order("id", { ascending: true });
+}
+
 export default function Browse() {
   const { session } = useSession();
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [sort, setSort] = useState("newest");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -42,8 +76,14 @@ export default function Browse() {
   const [accountOpen, setAccountOpen] = useState(false);
 
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0); // how many items match in the database
+  const [categoryCounts, setCategoryCounts] = useState({});
+  const [loading, setLoading] = useState(true); // first page / after a filter change
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+
+  const requestId = useRef(0); // lets us ignore out-of-date responses
+  const sentinelRef = useRef(null);
 
   const lenderSummaries = useStudentSummaries(
     items.map((item) => item.owner_id),
@@ -53,77 +93,117 @@ export default function Browse() {
     session?.user?.user_metadata?.full_name || session?.user?.email || "";
   const initial = displayName ? displayName.trim()[0].toUpperCase() : "?";
 
-  // Load approved items. The status filter matters: the database lets students
-  // see their own pending items too, so we ask for approved ones only.
+  // Wait until the person stops typing before searching, so we don't query on every key.
   useEffect(() => {
-    let active = true;
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-    supabase
-      .from("items")
-      .select(ITEM_COLUMNS)
-      .eq("status", ITEM_STATUS.APPROVED)
-      .order("created_at", { ascending: false })
-      .limit(LOAD_LIMIT)
-      .then(({ data, error: fetchError }) => {
-        if (!active) return;
-        if (fetchError)
+  // Builds the query for one page of items. The status filter matters: the database
+  // lets students see their own pending items too, so we ask for approved ones only.
+  const fetchItems = useCallback(
+    (offset) => {
+      let query = supabase
+        .from("items")
+        .select(ITEM_COLUMNS, { count: "exact" })
+        .eq("status", ITEM_STATUS.APPROVED);
+      query = applySearch(query, debouncedSearch);
+      query = applyFilters(query, filters);
+      query = applySort(query, sort);
+      return query.range(offset, offset + PAGE_SIZE - 1);
+    },
+    [debouncedSearch, filters, sort],
+  );
+
+  // Load the first page whenever the search, filters or sort change.
+  useEffect(() => {
+    const id = ++requestId.current;
+    setLoading(true);
+    setLoadingMore(false);
+    setError("");
+
+    fetchItems(0)
+      .then(({ data, count, error: fetchError }) => {
+        if (id !== requestId.current) return;
+        if (fetchError) {
           setError("Could not load items. Please refresh the page.");
-        else setItems(data || []);
+        } else {
+          setItems(data || []);
+          setTotal(count ?? (data || []).length);
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (id !== requestId.current) return;
+        setError("Could not load items. Please refresh the page.");
         setLoading(false);
       });
+  }, [fetchItems]);
 
+  // Load the next page.
+  const loadMore = useCallback(async () => {
+    if (loading || loadingMore || items.length >= total) return;
+    const id = requestId.current;
+    setLoadingMore(true);
+    try {
+      const { data, error: fetchError } = await fetchItems(items.length);
+      if (id !== requestId.current) return;
+      if (fetchError) setError("Could not load more items.");
+      else setItems((current) => [...current, ...(data || [])]);
+    } catch {
+      if (id === requestId.current) setError("Could not load more items.");
+    } finally {
+      if (id === requestId.current) setLoadingMore(false);
+    }
+  }, [loading, loadingMore, items.length, total, fetchItems]);
+
+  // Auto-load more when the bottom of the list scrolls into view.
+  const hasMore = items.length < total;
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || loading || error || !hasMore) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) loadMore();
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loading, error, hasMore, loadMore]);
+
+  // Category counts for the sidebar. This only downloads the category column,
+  // so it stays small. It follows the search words, like before.
+  useEffect(() => {
+    let active = true;
+    applySearch(
+      supabase
+        .from("items")
+        .select("category")
+        .eq("status", ITEM_STATUS.APPROVED),
+      debouncedSearch,
+    )
+      .limit(COUNT_LIMIT)
+      .then(({ data }) => {
+        if (!active || !data) return;
+        const counts = { All: data.length };
+        CATEGORIES.forEach((name) => {
+          counts[name] = data.filter((row) => row.category === name).length;
+        });
+        setCategoryCounts(counts);
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [debouncedSearch]);
 
   const updateFilters = (changes) =>
     setFilters((current) => ({ ...current, ...changes }));
   const clearFilters = () => {
     setFilters(DEFAULT_FILTERS);
     setSearch("");
+    setDebouncedSearch("");
   };
-
-  // Items that match the search words (before the sidebar filters), used for counts.
-  const searched = useMemo(() => {
-    const words = search.trim().toLowerCase();
-    if (!words) return items;
-    return items.filter((item) =>
-      `${item.name} ${item.description || ""} ${item.category}`
-        .toLowerCase()
-        .includes(words),
-    );
-  }, [items, search]);
-
-  const categoryCounts = useMemo(() => {
-    const counts = { All: searched.length };
-    CATEGORIES.forEach((name) => {
-      counts[name] = searched.filter((item) => item.category === name).length;
-    });
-    return counts;
-  }, [searched]);
-
-  const visibleItems = useMemo(() => {
-    const result = searched.filter((item) => {
-      if (filters.category !== "All" && item.category !== filters.category)
-        return false;
-      if (filters.freeOnly && item.fee_per_day !== 0) return false;
-      if (item.fee_per_day > filters.maxFee) return false;
-      if (
-        filters.pickups.length > 0 &&
-        !filters.pickups.includes(item.pickup_spot)
-      )
-        return false;
-      return true;
-    });
-
-    const sorted = [...result];
-    if (sort === "feeLow") sorted.sort((a, b) => a.fee_per_day - b.fee_per_day);
-    if (sort === "feeHigh")
-      sorted.sort((a, b) => b.fee_per_day - a.fee_per_day);
-    if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
-    return sorted;
-  }, [searched, filters, sort]);
 
   const hasActiveFilters =
     search.trim() !== "" ||
@@ -172,23 +252,27 @@ export default function Browse() {
             <div>
               <span className="browse-eyebrow">Caraga State University</span>
               <h1>What do you need?</h1>
-              <p>
+              {/* A <div>, not a <p>: the skeleton renders <div>s, which can't go inside a <p>.
+                  If your CSS targets ".browse-heading p", change it to ".browse-subtitle". */}
+              <div className="browse-subtitle">
                 {loading ? (
                   <BrowseSkeletal BrowserText={true} />
                 ) : (
-                  `${visibleItems.length} ${visibleItems.length === 1 ? "item" : "items"} shared by students at Caraga State University`
+                  `${total} ${total === 1 ? "item" : "items"} shared by students at Caraga State University`
                 )}
-              </p>
+              </div>
             </div>
 
-            <button
-              type="button"
-              className="browse-avatar"
-              onClick={() => setAccountOpen(true)}
-              aria-label="Open account menu"
-            >
-              {initial}
-            </button>
+            {session && (
+              <button
+                type="button"
+                className="browse-avatar"
+                onClick={() => setAccountOpen(true)}
+                aria-label="Open account menu"
+              >
+                {initial}
+              </button>
+            )}
           </div>
 
           <div className="browse-controls">
@@ -255,7 +339,7 @@ export default function Browse() {
             </p>
           )}
 
-          {!loading && !error && items.length === 0 && (
+          {!loading && !error && total === 0 && !hasActiveFilters && (
             <div className="browse-state">
               <h2>No items yet</h2>
               <p>Be the first to share something with your classmates.</p>
@@ -265,25 +349,22 @@ export default function Browse() {
             </div>
           )}
 
-          {!loading &&
-            !error &&
-            items.length > 0 &&
-            visibleItems.length === 0 && (
-              <div className="browse-state">
-                <h2>Nothing matches your filters</h2>
-                <p>Try a different search, or clear the filters.</p>
-                <button
-                  type="button"
-                  className="browse-action"
-                  onClick={clearFilters}
-                >
-                  Clear filters
-                </button>
-              </div>
-            )}
+          {!loading && !error && total === 0 && hasActiveFilters && (
+            <div className="browse-state">
+              <h2>Nothing matches your filters</h2>
+              <p>Try a different search, or clear the filters.</p>
+              <button
+                type="button"
+                className="browse-action"
+                onClick={clearFilters}
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
 
           <div className="browse-grid">
-            {visibleItems.map((item) => (
+            {items.map((item) => (
               <ItemCard
                 key={item.id}
                 item={item}
@@ -292,6 +373,23 @@ export default function Browse() {
               />
             ))}
           </div>
+
+          {/* Scrolling near this marker loads the next page. */}
+          {!loading && hasMore && (
+            <>
+              <div ref={sentinelRef} aria-hidden="true" />
+              <div style={{ textAlign: "center", padding: "24px 0" }}>
+                <button
+                  type="button"
+                  className="browse-action"
+                  onClick={loadMore}
+                  disabled={loadingMore}
+                >
+                  {loadingMore ? "Loading..." : "Load more"}
+                </button>
+              </div>
+            </>
+          )}
         </section>
       </main>
 
@@ -302,7 +400,12 @@ export default function Browse() {
         />
       )}
 
-      <AccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} />
+      {session && (
+        <AccountSheet
+          open={accountOpen}
+          onClose={() => setAccountOpen(false)}
+        />
+      )}
     </div>
   );
 }

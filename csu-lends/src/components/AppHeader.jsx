@@ -9,7 +9,7 @@ import NotificationBell from "./NotificationBell";
 
 const csulendsLogo = "/csu-icon.svg";
 
-// Top bar for pages students see after logging in.
+// Top bar. Logged-in students see the full menu; visitors see the search and a Log in button.
 // Props: searchValue and onSearchChange (the Browse page owns the search text).
 export default function AppHeader({
   searchValue = "",
@@ -17,7 +17,7 @@ export default function AppHeader({
   showSearch = true,
 }) {
   const navigate = useNavigate();
-  const { session } = useSession();
+  const { session, loading: sessionLoading } = useSession();
   const { profile } = useProfile();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -49,11 +49,13 @@ export default function AppHeader({
     navigate("/");
   };
 
+  const isGuest = !sessionLoading && !session;
   return (
-    <header className="app-header">
-      <Link to="/browse" className="app-header-brand">
+    <header className={`app-header ${isGuest ? "app-header--guest" : ""}`}>
+      {/* /browse needs a login, so visitors go to the public home page instead. */}
+      <Link to={session ? "/browse" : "/"} className="app-header-brand">
         <span className="app-header-dot">
-          <img src={csulendsLogo}></img>
+          <img src={csulendsLogo} alt="" />
         </span>
         CSULends
       </Link>
@@ -84,62 +86,91 @@ export default function AppHeader({
       )}
 
       <nav className="app-header-right" aria-label="Main">
-        {profile?.is_admin && (
-          <Link to="/admin" className="app-header-link">
-            Admin
-          </Link>
-        )}
-        <Link to="/requests" className="app-header-link">
-          Requests
-        </Link>
-        <NotificationBell />
-        <Link to="/lend" className="app-header-lend">
-          + Lend an item
-        </Link>
+        {/* While the session is being checked, show nothing to avoid a flicker. */}
+        {sessionLoading ? null : !session ? (
+          <>
+            <Link to="/login" className="header-link header-link--strong">
+              Log in
+            </Link>
 
-        <div className="app-header-menu" ref={menuRef}>
-          <button
-            type="button"
-            className="app-header-avatar"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-label="Account menu"
-          >
-            {initial}
-          </button>
+            <Link to="/signup" className="header-btn-primary">
+              Create account
+            </Link>
+          </>
+        ) : (
+          <>
+            {profile?.is_admin && (
+              <Link to="/admin" className="app-header-link">
+                Admin
+              </Link>
+            )}
+            <Link to="/requests" className="app-header-link">
+              Requests
+            </Link>
+            <NotificationBell />
+            <Link to="/lend" className="app-header-lend">
+              + Lend an item
+            </Link>
 
-          {menuOpen && (
-            <div className="app-header-dropdown" role="menu">
-              <div className="app-header-user">
-                <strong>{user?.user_metadata?.full_name || "Student"}</strong>
-                <span>
-                  {profile?.is_verified && <VerifiedBadge size="sm" />}
-                </span>
-                <span>{user?.email}</span>
-              </div>
-              <Link to="/profile" className="app-header-item" role="menuitem">
-                My profile
-              </Link>
-              <Link to="/requests" className="app-header-item" role="menuitem">
-                My requests
-              </Link>
-              {profile?.is_admin && (
-                <Link to="/admin" className="app-header-item" role="menuitem">
-                  Admin review
-                </Link>
-              )}
+            <div className="app-header-menu" ref={menuRef}>
               <button
                 type="button"
-                className="app-header-item"
-                role="menuitem"
-                onClick={handleLogout}
+                className="app-header-avatar"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label="Account menu"
               >
-                Log out
+                {initial}
               </button>
+
+              {menuOpen && (
+                <div className="app-header-dropdown" role="menu">
+                  <div className="app-header-user">
+                    <strong>
+                      {user?.user_metadata?.full_name || "Student"}
+                    </strong>
+                    <span>
+                      {profile?.is_verified && <VerifiedBadge size="sm" />}
+                    </span>
+                    <span>{user?.email}</span>
+                  </div>
+                  <Link
+                    to="/profile"
+                    className="app-header-item"
+                    role="menuitem"
+                  >
+                    My profile
+                  </Link>
+                  <Link
+                    to="/requests"
+                    className="app-header-item"
+                    role="menuitem"
+                  >
+                    My requests
+                  </Link>
+                  {profile?.is_admin && (
+                    <Link
+                      to="/admin"
+                      className="app-header-item"
+                      role="menuitem"
+                    >
+                      Admin review
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    className="app-header-item"
+                    role="menuitem"
+                    onClick={handleLogout}
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
       </nav>
     </header>
   );
