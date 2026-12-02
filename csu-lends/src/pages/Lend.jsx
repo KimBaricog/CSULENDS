@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
+import useProfile from "../hooks/useProfile";
 import AppHeader from "../components/AppHeader";
 import MyListings from "../components/MyListings";
 import { compressImage } from "../lib/compressImage";
+import VerifyNotice from "../components/VerifyNotice";
 import {
   CATEGORIES,
   CONDITIONS,
@@ -27,6 +29,9 @@ const EXTENSIONS = {
 export default function Lend() {
   const { session } = useSession();
   const userId = session?.user?.id;
+  const { profile, loading: profileLoading } = useProfile();
+  const isVerified = Boolean(profile?.is_verified);
+  const needsVerification = !profileLoading && !isVerified;
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -122,6 +127,10 @@ export default function Lend() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError("");
+    if (!isVerified) {
+      setFormError("Only verified students can lend items.");
+      return;
+    }
     if (!validate() || !userId) return;
 
     setSubmitting(true);
@@ -163,7 +172,11 @@ export default function Lend() {
     if (insertError) {
       await supabase.storage.from("item-photos").remove([path]); // don't leave an orphan photo
       setSubmitting(false);
-      setFormError("We could not submit your item. Please try again.");
+      setFormError(
+        insertError.code === "42501"
+          ? "Only verified students can lend items."
+          : "We could not submit your item. Please try again.",
+      );
       return;
     }
 
@@ -177,7 +190,9 @@ export default function Lend() {
       <AppHeader showSearch={false} />
       <main className="lend-layout">
         <section className="lend-main">
-          {submitted ? (
+          {needsVerification ? (
+            <VerifyNotice action="lend items" />
+          ) : submitted ? (
             <div className="lend-success" role="status">
               <div className="lend-success-icon" aria-hidden="true">
                 ✓

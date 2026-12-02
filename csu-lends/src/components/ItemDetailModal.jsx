@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
+import useProfile from "../hooks/useProfile";
 import useStudentSummaries from "../hooks/useStudentSummaries";
 import TrustCard from "./TrustCard";
 import { formatFee } from "../lib/itemOptions";
 import "./style/itemdetailmodal.css";
+import VerifyNotice from "./VerifyNotice";
 
 // Dates are plain "YYYY-MM-DD" text, in the student's own time zone.
 const toInputDate = (date) =>
@@ -41,6 +43,9 @@ function shortName(fullName) {
 export default function ItemDetailModal({ item, onClose }) {
   const { session } = useSession();
   const userId = session?.user?.id;
+  const { profile, loading: profileLoading } = useProfile();
+  const isVerified = Boolean(profile?.is_verified);
+  const needsVerification = Boolean(userId) && !profileLoading && !isVerified;
   const closeRef = useRef(null);
 
   const todayText = toInputDate(new Date());
@@ -80,6 +85,9 @@ export default function ItemDetailModal({ item, onClose }) {
     event.preventDefault();
     setError("");
 
+    if (!userId) return setError("Please log in to request this item.");
+    if (!isVerified)
+      return setError("Only verified students can borrow items.");
     if (!start || !end)
       return setError("Choose a pickup date and a return date.");
     if (end < start)
@@ -104,6 +112,8 @@ export default function ItemDetailModal({ item, onClose }) {
     if (insertError) {
       if (insertError.code === "23505") {
         setError("You already have a request waiting for this item.");
+      } else if (insertError.code === "42501") {
+        setError("Only verified students can borrow items.");
       } else if (insertError.code === "P0001") {
         setError(insertError.message); // our own rules, written in plain words
       } else {
@@ -223,6 +233,20 @@ export default function ItemDetailModal({ item, onClose }) {
             <p className="detail-note">
               This is your item, so you cannot request it.
             </p>
+          ) : !session ? (
+            <div className="detail-note">
+              <p>Log in to request this item.</p>
+              <div className="detail-actions">
+                <Link to="/login" className="detail-btn detail-btn--primary">
+                  Log in
+                </Link>
+                <Link to="/signup" className="detail-btn detail-btn--plain">
+                  Sign up
+                </Link>
+              </div>
+            </div>
+          ) : needsVerification ? (
+            <VerifyNotice action="borrow items" compact />
           ) : (
             <form onSubmit={handleRequest} noValidate>
               <div className="detail-dates">

@@ -1,0 +1,101 @@
+.verify-notice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  margin: 0 0 16px;
+  border: 1px solid #f5c56b;
+  border-radius: 14px;
+  background: #fff7e6;
+  color: #5c3b00;
+  font-size: 14px;
+}
+
+.verify-notice p {
+  flex: 1;
+  min-width: 0; /* lets the text shrink and wrap instead of overflowing */
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.verify-notice-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f5a524;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.verify-notice-btn {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #12202e;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.verify-notice-btn:hover {
+  filter: brightness(1.15);
+}
+
+.verify-notice-btn:focus-visible {
+  outline: 3px solid #2557e8;
+  outline-offset: 2px;
+}
+
+.verify-notice--compact {
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+/* Tablets and phones: icon + text on the first row, full-width button below. */
+@media (max-width: 600px) {
+  .verify-notice {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: 12px;
+  }
+
+  .verify-notice p {
+    flex: 1 1 0; /* takes the space beside the icon */
+  }
+
+  .verify-notice-btn {
+    flex: 1 1 100%; /* drops to its own full-width row */
+    min-height: 44px; /* comfortable touch target */
+    font-size: 14px;
+  }
+}
+
+/* Very small phones. */
+@media (max-width: 360px) {
+  .verify-notice {
+    gap: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  .verify-notice-icon {
+    width: 22px;
+    height: 22px;
+    font-size: 13px;
+  }
+}
