@@ -18,7 +18,9 @@
   gap: 32px;
   padding: 28px 56px 72px;
 }
-
+.browse-subtitle {
+  color: #667385;
+}
 .browse-sidebar {
   align-self: start;
   position: sticky;
@@ -368,6 +370,10 @@
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  .browse-subtitle {
+    font-size: 0.9rem;
   }
 }
 

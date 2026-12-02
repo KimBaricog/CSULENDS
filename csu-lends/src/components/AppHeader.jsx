@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useProfile from "../hooks/useProfile";
 import VerifiedBadge from "./VerifiedBadge";
 import "./style/appheader.css";
 import NotificationBell from "./NotificationBell";
-
+import MessageIcon from "./MessageIcon";
+import { useAppData } from "../context/AppData";
 const csulendsLogo = "/csu-icon.svg";
 
 // Top bar. Logged-in students see the full menu; visitors see the search and a Log in button.
@@ -21,6 +22,8 @@ export default function AppHeader({
   const { profile } = useProfile();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
+
+  const { unreadChats, unreadNotifications } = useAppData();
 
   const user = session?.user;
   const name =
@@ -107,6 +110,13 @@ export default function AppHeader({
             <Link to="/requests" className="app-header-link">
               Requests
             </Link>
+            <NavLink to="/chats" className="message">
+              <MessageIcon />
+              {unreadChats > 0 && (
+                <span className="bottomnav-dot" aria-hidden="true" />
+              )}
+            </NavLink>
+
             <NotificationBell />
             <Link to="/lend" className="app-header-lend">
               + Lend an item

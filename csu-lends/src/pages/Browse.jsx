@@ -11,6 +11,8 @@ import ItemDetailModal from "../components/ItemDetailModal";
 import { CATEGORIES, ITEM_STATUS, MAX_FEE } from "../lib/itemOptions";
 import BrowseSkeletal from "../components/skeletal-loading/BrowseSkeletal";
 import "./style/browse.css";
+import NotificationBell from "../components/NotificationBell";
+import { useAppData } from "../context/AppData";
 
 const PAGE_SIZE = 12; // items fetched per request
 const COUNT_LIMIT = 1000; // max rows scanned for the category counts
@@ -84,6 +86,8 @@ export default function Browse() {
 
   const requestId = useRef(0); // lets us ignore out-of-date responses
   const sentinelRef = useRef(null);
+
+  const { unreadNotifications } = useAppData();
 
   const lenderSummaries = useStudentSummaries(
     items.map((item) => item.owner_id),
@@ -250,7 +254,7 @@ export default function Browse() {
         <section className="browse-content">
           <div className="browse-heading">
             <div>
-              <span className="browse-eyebrow">Caraga State University</span>
+              <span className="browse-eyebrow"></span>
               <h1>What do you need?</h1>
               {/* A <div>, not a <p>: the skeleton renders <div>s, which can't go inside a <p>.
                   If your CSS targets ".browse-heading p", change it to ".browse-subtitle". */}
@@ -258,20 +262,15 @@ export default function Browse() {
                 {loading ? (
                   <BrowseSkeletal BrowserText={true} />
                 ) : (
-                  `${total} ${total === 1 ? "item" : "items"} shared by students at Caraga State University`
+                  `${total} ${total === 1 ? "item" : "items"} shared by students.`
                 )}
               </div>
             </div>
 
             {session && (
-              <button
-                type="button"
-                className="browse-avatar"
-                onClick={() => setAccountOpen(true)}
-                aria-label="Open account menu"
-              >
-                {initial}
-              </button>
+              <Link to="/notifications">
+                <NotificationBell />
+              </Link>
             )}
           </div>
 

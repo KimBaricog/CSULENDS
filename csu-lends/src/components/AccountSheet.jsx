@@ -24,7 +24,8 @@ export default function AccountSheet({ open, onClose }) {
   if (!open) return null;
 
   const user = session?.user;
-  const name = profile?.full_name || user?.user_metadata?.full_name || "Student";
+  const name =
+    profile?.full_name || user?.user_metadata?.full_name || "Student";
   const initial = name.trim()[0]?.toUpperCase() || "?";
 
   const handleLogout = async () => {
@@ -34,33 +35,54 @@ export default function AccountSheet({ open, onClose }) {
   };
 
   return (
-    <div className="account-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="account-sheet" role="dialog" aria-modal="true" aria-label="Account">
+    <div
+      className="account-overlay"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        className="account-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Account"
+      >
         <div className="account-user">
-          <span className="account-avatar" aria-hidden="true">{initial}</span>
+          <span className="account-avatar" aria-hidden="true">
+            {initial}
+          </span>
           <div className="account-text">
             <div className="account-namerow">
               <strong>{name}</strong>
               {profile?.is_verified && <VerifiedBadge size="sm" />}
             </div>
             <span className="account-email">{user?.email}</span>
-            {profile?.program && <small className="account-program">{profile.program}</small>}
+            {profile?.program && (
+              <small className="account-program">{profile.program}</small>
+            )}
           </div>
         </div>
 
         {profile?.is_admin && (
-          <Link to="/admin" className="account-item" onClick={onClose}>Admin review</Link>
+          <Link to="/admin" className="account-item" onClick={onClose}>
+            Admin review
+          </Link>
         )}
-        <Link to="/profile" className="account-item" onClick={onClose}>My profile</Link>
-        <Link to="/notifications" className="account-item" onClick={onClose}>
-          Notifications
-          {unreadNotifications > 0 && <span className="account-count">{unreadNotifications}</span>}
+        <Link to="/profile" className="account-item" onClick={onClose}>
+          My profile
         </Link>
-        <Link to="/lend" className="account-item" onClick={onClose}>Your listings</Link>
-        <button type="button" className="account-item account-item--danger" onClick={handleLogout}>
+
+        <Link to="/lend" className="account-item" onClick={onClose}>
+          Your listings
+        </Link>
+        <button
+          type="button"
+          className="account-item account-item--danger"
+          onClick={handleLogout}
+        >
           Log out
         </button>
-        <button type="button" className="account-close" onClick={onClose}>Close</button>
+        <button type="button" className="account-close" onClick={onClose}>
+          Close
+        </button>
       </div>
     </div>
   );

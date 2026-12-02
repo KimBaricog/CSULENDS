@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import AccountSheet from "./AccountSheet";
 import { useAppData } from "../context/AppData";
 import "./style/bottomnav.css";
+import MessageIcon from "./MessageIcon";
 
 const ICONS = {
   browse: (
@@ -53,19 +54,6 @@ const ICONS = {
       />
     </svg>
   ),
-  messages: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
-      </g>
-    </svg>
-  ),
 };
 
 const itemClass = ({ isActive }) =>
@@ -106,7 +94,7 @@ export default function BottomNav() {
           aria-label={unreadChats > 0 ? "Chats, new messages" : "Chats"}
         >
           <span className="bottomnav-iconwrap">
-            {ICONS.messages}
+            <MessageIcon />
             {unreadChats > 0 && (
               <span className="bottomnav-dot" aria-hidden="true" />
             )}
@@ -120,12 +108,7 @@ export default function BottomNav() {
           onClick={() => setAccountOpen(true)}
           aria-haspopup="dialog"
         >
-          <span className="bottomnav-iconwrap">
-            {ICONS.profile}
-            {unreadNotifications > 0 && (
-              <span className="bottomnav-dot" aria-label="New notifications" />
-            )}
-          </span>
+          <span className="bottomnav-iconwrap">{ICONS.profile}</span>
           Profile
         </button>
       </nav>
