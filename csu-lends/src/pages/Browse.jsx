@@ -268,7 +268,7 @@ export default function Browse() {
             </div>
 
             {session && (
-              <Link to="/notifications">
+              <Link to="/notifications" className="browse-heading-bell">
                 <NotificationBell />
               </Link>
             )}

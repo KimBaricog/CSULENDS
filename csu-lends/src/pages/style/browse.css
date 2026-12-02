@@ -163,9 +163,17 @@
   text-decoration: none;
   cursor: pointer;
 }
+/* Desktop: the top header already has a bell. */
+.browse-heading-bell {
+  display: none;
+}
 
 /* ---------- Tablets and phones: follows the mobile design ---------- */
 @media (max-width: 900px) {
+  .browse-heading-bell {
+    display: inline-flex;
+    align-items: center;
+  }
   .browse-layout {
     display: block;
     padding: 20px 20px 48px;
