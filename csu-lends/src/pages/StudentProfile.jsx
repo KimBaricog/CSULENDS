@@ -70,10 +70,6 @@ export default function StudentProfile() {
       <AppHeader showSearch={false} />
 
       <main className="profile-main">
-        <Link to="/browse" className="profile-back">
-          ‹ Back to browse
-        </Link>
-
         {loading && <p className="profile-state">Loading...</p>}
 
         {!loading && !summary && (

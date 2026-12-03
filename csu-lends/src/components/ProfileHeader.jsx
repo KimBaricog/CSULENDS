@@ -1,6 +1,7 @@
 import { initialOf, memberSince } from "../lib/people";
 import StarRating from "./StarRating";
 import VerifiedBadge from "./VerifiedBadge";
+import Avatar from "./Avatar";
 import useSession from "../hooks/useSession";
 import "./style/trustcard.css";
 import "./style/profileparts.css";
@@ -15,20 +16,26 @@ export default function ProfileHeader({ summary, fallbackName, actions }) {
   const { session } = useSession();
 
   const user = session?.user;
+
   return (
     <section className="pheader">
-      <span className="pheader-avatar" aria-hidden="true">
-        {initialOf(name)}
-      </span>
+      <Avatar
+        url={summary?.avatar_url}
+        name={name}
+        size={88}
+        className="pheader-avatar"
+      />
 
       <div className="pheader-body">
         <h1>
           {name}
           {summary?.is_verified && <VerifiedBadge size="lg" />}
         </h1>
+
         {summary?.program && (
           <p className="pheader-program">{summary.program}</p>
         )}
+
         {summary?.bio && <p className="pheader-bio">{summary.bio}</p>}
 
         <div className="pheader-rating">
