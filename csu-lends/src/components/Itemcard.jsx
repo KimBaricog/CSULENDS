@@ -51,7 +51,9 @@ export default function ItemCard({ item, onSelect, lenderSummary }) {
           className="itemcard-owner"
           aria-label={`View ${lenderName}'s profile`}
         >
-          <Avatar url={lenderAvatar} name={lenderName} size={40} />
+          <span className="itemcard-avatar">
+            <Avatar url={lenderAvatar} name={lenderName} size={40} />
+          </span>
 
           <span className="itemcard-ownername">{lenderName}</span>
 
