@@ -1,36 +1,61 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
+import useProfile from "../hooks/useProfile";
 import AppHeader from "../components/AppHeader";
-import ProfileHeader from "../components/ProfileHeader";
 import EditProfileForm from "../components/EditProfileForm";
 import MyListings from "../components/MyListings";
 import ReviewList from "../components/ReviewList";
 import VerificationPanel from "../components/VerificationPanel";
+import VerifiedBadge from "../components/VerifiedBadge";
+import {
+  PlusIcon,
+  RequestsIcon,
+  ChatIcon,
+  SettingsIcon,
+  ShieldIcon,
+  ProfileIcon,
+  StarIcon,
+  DocIcon,
+} from "../components/HeaderIcons";
 import "./style/profile.css";
 
 const TABS = [
-  { key: "lends", label: "My lends" },
-  { key: "ratings", label: "Ratings" },
-  { key: "edit", label: "Edit profile" },
-  { key: "verify", label: "Verification" },
+  { key: "lends", label: "My lends", Icon: DocIcon },
+  { key: "ratings", label: "Ratings", Icon: StarIcon },
+  { key: "edit", label: "Edit profile", Icon: ProfileIcon },
+  { key: "verify", label: "Verification", Icon: ShieldIcon },
 ];
 
 const REVIEW_COLUMNS =
   "id, rating, comment, reviewee_role, item_name, created_at, reviewer:profiles!reviewer_id(id, full_name)";
 
-// A student's own profile: edit it, see everything they lend, and read their ratings.
 export default function Profile() {
   const { session } = useSession();
+  const { profile } = useProfile();
   const userId = session?.user?.id;
-  const fallbackName =
-    session?.user?.user_metadata?.full_name || session?.user?.email;
+  const email = session?.user?.email;
 
-  const [tab, setTab] = useState("lends");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const tab = TABS.some((t) => t.key === requestedTab) ? requestedTab : "lends";
+  const setTab = (key) => setSearchParams({ tab: key }, { replace: true });
+
   const [summary, setSummary] = useState(null);
   const [reviews, setReviews] = useState([]);
+  const [listingCount, setListingCount] = useState(null);
   const [loadError, setLoadError] = useState("");
+
+  const name =
+    profile?.full_name ||
+    session?.user?.user_metadata?.full_name ||
+    email ||
+    "Student";
+  const initial = name.trim()[0]?.toUpperCase() || "?";
+  const program = profile?.program || "";
+  const verified = Boolean(summary?.is_verified ?? profile?.is_verified);
+  const notVerified = Boolean(summary || profile) && !verified;
 
   const loadSummary = useCallback(async () => {
     if (!userId) return;
@@ -40,7 +65,7 @@ export default function Profile() {
     if (error) {
       console.error("Could not load profile:", error);
       setLoadError(
-        "Could not load your profile details. Make sure csulends_profiles_ratings.sql has been run.",
+        "Could not load your profile details. Please refresh the page.",
       );
       return;
     }
@@ -64,10 +89,55 @@ export default function Profile() {
       .then(({ data, error }) => {
         if (active && !error) setReviews(data || []);
       });
+    supabase
+      .from("items")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", userId)
+      .then(({ count, error }) => {
+        if (active && !error) setListingCount(count ?? 0);
+      });
     return () => {
       active = false;
     };
   }, [userId]);
+
+  const ratingCount = summary?.rating_count || 0;
+  const ratingAvg =
+    ratingCount > 0 ? Number(summary.rating_avg).toFixed(1) : "–";
+
+  const steps = useMemo(
+    () => [
+      {
+        key: "verify",
+        done: verified,
+        title: "Verify you are a CSU student",
+        hint: "Required to borrow or lend.",
+        action: () => setTab("verify"),
+        cta: "Verify",
+      },
+      {
+        key: "program",
+        done: Boolean(program),
+        title: "Add your program",
+        hint: "Helps classmates trust you.",
+        action: () => setTab("edit"),
+        cta: "Add",
+      },
+      {
+        key: "lend",
+        done: (listingCount || 0) > 0,
+        title: "Lend your first item",
+        hint: "Share something you are not using.",
+        to: "/lend",
+        cta: "Lend",
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [verified, program, listingCount],
+  );
+  const doneCount = steps.filter((s) => s.done).length;
+  const ready = Boolean(profile) && listingCount !== null;
+  const showChecklist = ready && doneCount < steps.length;
 
   return (
     <div className="profile-page">
@@ -80,102 +150,225 @@ export default function Profile() {
           </p>
         )}
 
-        <ProfileHeader
-          summary={summary}
-          fallbackName={fallbackName}
-          actions={
-            <>
-              <button
-                type="button"
-                className="profile-btn profile-btn--primary"
-                onClick={() => setTab("edit")}
-              >
-                Edit profile
-              </button>
-              <Link to="/lend" className="profile-btn profile-btn--outline">
-                + Lend an item
-              </Link>
-              {summary && !summary.is_verified && (
-                <button
-                  type="button"
-                  className="profile-btn profile-btn--outline"
-                  onClick={() => setTab("verify")}
-                >
-                  Get verified
-                </button>
-              )}
-            </>
-          }
-        />
+        {/* ---------- Hero ---------- */}
+        <section className="pf-hero" aria-label="Your profile">
+          <div className="pf-cover" aria-hidden="true" />
+          <div className="pf-hero-body">
+            <span className="pf-avatar" aria-hidden="true">
+              {initial}
+            </span>
 
+            <div className="pf-id">
+              <h1>
+                {name}
+                {verified && <VerifiedBadge size="md" />}
+              </h1>
+              <p>
+                {program || "No program added yet"}
+                {email && <span> · {email}</span>}
+              </p>
+              <span className={`pf-status ${verified ? "pf-status--ok" : ""}`}>
+                {verified ? "Verified CSU student" : "Not verified"}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="profile-btn profile-btn--outline pf-edit"
+              onClick={() => setTab("edit")}
+            >
+              Edit profile
+            </button>
+          </div>
+
+          <dl className="pf-stats">
+            <div>
+              <dt>Rating</dt>
+              <dd>
+                {ratingAvg}
+                {ratingCount > 0 && <small> ★</small>}
+              </dd>
+            </div>
+            <div>
+              <dt>Reviews</dt>
+              <dd>{ratingCount}</dd>
+            </div>
+            <div>
+              <dt>Listings</dt>
+              <dd>{listingCount ?? "–"}</dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* ---------- Quick actions ---------- */}
+        <nav className="pf-actions" aria-label="Quick actions">
+          <Link to="/lend" className="pf-action pf-action--main">
+            <PlusIcon />
+            Lend an item
+          </Link>
+          <Link to="/requests" className="pf-action">
+            <RequestsIcon />
+            Requests
+          </Link>
+          <Link to="/chats" className="pf-action">
+            <ChatIcon />
+            Chats
+          </Link>
+          <Link to="/settings" className="pf-action">
+            <SettingsIcon />
+            Settings
+          </Link>
+        </nav>
+
+        {/* ---------- Setup checklist ---------- */}
+        {showChecklist && (
+          <section className="pf-checklist" aria-label="Finish setting up">
+            <div className="pf-checklist-head">
+              <div>
+                <h2>Finish setting up</h2>
+                <p>
+                  {doneCount} of {steps.length} done
+                </p>
+              </div>
+              <div
+                className="pf-progress"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={steps.length}
+                aria-valuenow={doneCount}
+              >
+                <span
+                  style={{ width: `${(doneCount / steps.length) * 100}%` }}
+                />
+              </div>
+            </div>
+            <ul>
+              {steps.map((s) => (
+                <li key={s.key} className={s.done ? "is-done" : ""}>
+                  <span className="pf-check" aria-hidden="true">
+                    {s.done ? "✓" : ""}
+                  </span>
+                  <div>
+                    <strong>{s.title}</strong>
+                    <span>{s.hint}</span>
+                  </div>
+                  {!s.done &&
+                    (s.to ? (
+                      <Link to={s.to} className="pf-step-btn">
+                        {s.cta}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pf-step-btn"
+                        onClick={s.action}
+                      >
+                        {s.cta}
+                      </button>
+                    ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* ---------- Tabs ---------- */}
         <nav
           className="profile-tabs"
           role="tablist"
           aria-label="Profile sections"
         >
-          {TABS.map((t) => (
+          {TABS.map(({ key, label, Icon }) => (
             <button
-              key={t.key}
+              key={key}
               type="button"
               role="tab"
-              aria-selected={tab === t.key}
-              className={tab === t.key ? "is-on" : ""}
-              onClick={() => setTab(t.key)}
+              aria-selected={tab === key}
+              className={tab === key ? "is-on" : ""}
+              onClick={() => setTab(key)}
             >
-              {t.label}
-              {t.key === "ratings" && summary?.rating_count > 0 && (
-                <span className="profile-count">{summary.rating_count}</span>
+              <Icon />
+              <span>{label}</span>
+              {key === "ratings" && ratingCount > 0 && (
+                <span className="profile-count">{ratingCount}</span>
               )}
-              {t.key === "verify" && summary && !summary.is_verified && (
+              {key === "verify" && notVerified && (
                 <span className="profile-dot" aria-label="Not verified yet" />
               )}
             </button>
           ))}
         </nav>
 
-        {tab === "lends" && (
-          <section>
-            <p className="profile-note">
-              This is everything you have shared. Other students see only the
-              items an admin has approved.
-            </p>
-            <MyListings />
-          </section>
-        )}
+        {/* ---------- Panels ---------- */}
+        <div className="profile-panel">
+          {tab === "lends" && (
+            <section>
+              <p className="profile-note">
+                Everything you have shared. Other students only see items an
+                admin has approved.
+              </p>
+              <div className="pf-card">
+                <MyListings />
+              </div>
+            </section>
+          )}
 
-        {tab === "ratings" && (
-          <section>
-            <p className="profile-note">
-              After a loan is marked as returned, you and the other student can
-              each rate each other from the Requests page.
-            </p>
-            <ReviewList
-              reviews={reviews}
-              emptyText="No one has rated you yet. Ratings appear after your first completed loan."
-            />
-          </section>
-        )}
+          {tab === "ratings" && (
+            <section>
+              <p className="profile-note">
+                After a loan is marked as returned, you and the other student
+                can rate each other from the Requests page.
+              </p>
+              <div className="pf-card">
+                <ReviewList
+                  reviews={reviews}
+                  emptyText="No one has rated you yet. Ratings appear after your first completed loan."
+                />
+              </div>
+            </section>
+          )}
 
-        {tab === "verify" && (
-          <section>
-            <VerificationPanel
-              userId={userId}
-              isVerified={Boolean(summary?.is_verified)}
-              onChanged={loadSummary}
-            />
-          </section>
-        )}
+          {tab === "verify" && (
+            <section>
+              <div
+                className={`pf-verifycard ${verified ? "pf-verifycard--ok" : ""}`}
+                role="status"
+              >
+                <span aria-hidden="true">{verified ? "✓" : "!"}</span>
+                <div>
+                  <strong>
+                    {verified ? "You are verified" : "You are not verified yet"}
+                  </strong>
+                  <p>
+                    {verified
+                      ? "You can borrow and lend items."
+                      : "Verify that you are a CSU student to borrow or lend items."}
+                  </p>
+                </div>
+              </div>
+              <div className="pf-card">
+                <VerificationPanel
+                  userId={userId}
+                  isVerified={verified}
+                  onChanged={loadSummary}
+                />
+              </div>
+            </section>
+          )}
 
-        {tab === "edit" && (
-          <section>
-            <EditProfileForm
-              userId={userId}
-              summary={summary}
-              onSaved={loadSummary}
-              key={summary?.id || "new"}
-            />
-          </section>
-        )}
+          {tab === "edit" && (
+            <section>
+              <div className="pf-card">
+                <EditProfileForm
+                  userId={userId}
+                  summary={summary}
+                  onSaved={loadSummary}
+                  key={summary?.id || "new"}
+                />
+              </div>
+            </section>
+          )}
+        </div>
       </main>
     </div>
   );

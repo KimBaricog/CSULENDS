@@ -7,7 +7,7 @@ import { MAX_FEE } from "../lib/itemOptions";
 import "./style/settings.css";
 
 const UPDATED = "December 3, 2026";
-const CONTACT_EMAIL = "support@your-school-email.edu.ph"; // change this
+const CONTACT_EMAIL = "kimbaricog4@gmail.com"; // change this
 
 const POLICIES = [
   {
