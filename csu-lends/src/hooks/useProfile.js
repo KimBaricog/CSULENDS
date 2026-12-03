@@ -21,7 +21,7 @@ export default function useProfile() {
     setLoading(true);
     supabase
       .from("profiles")
-      .select("id, full_name, program, is_admin, is_verified")
+      .select("id, full_name, program, is_admin, is_verified, avatar_url")
       .eq("id", userId)
       .maybeSingle()
       .then(({ data }) => {

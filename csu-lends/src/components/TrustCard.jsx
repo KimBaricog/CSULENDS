@@ -1,13 +1,12 @@
 import { Link } from "react-router-dom";
 import { initialOf, memberSince } from "../lib/people";
 import VerifiedBadge from "./VerifiedBadge";
+import Avatar from "./Avatar";
 import "./style/trustcard.css";
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Shows who someone is and what they have actually done on CSULends.
-// role: "lender" or "borrower". studentId: makes the name a link to their profile.
-// compact: only the small facts, no name (the page already shows the name).
 export default function TrustCard({
   name,
   program,
@@ -15,9 +14,11 @@ export default function TrustCard({
   role = "lender",
   compact = false,
   studentId,
+  avatarUrl,
 }) {
   const shownName = summary?.full_name || name || "A classmate";
   const shownProgram = summary?.program || program;
+  const shownAvatar = summary?.avatar_url || avatarUrl || "";
   const chips = [];
 
   if (summary) {
@@ -29,10 +30,13 @@ export default function TrustCard({
           }
         : { text: "No ratings yet" },
     );
+
     if (summary.is_verified)
       chips.push({ text: "Verified student", verified: true });
+
     if (summary.email_verified)
       chips.push({ text: "Email verified", good: true });
+
     chips.push({ text: `Member since ${memberSince(summary.member_since)}` });
 
     if (role === "lender") {
@@ -76,13 +80,18 @@ export default function TrustCard({
 
   return (
     <div className="trust">
-      <span className="trust-avatar" aria-hidden="true">
-        {initialOf(shownName)}
-      </span>
+      <Avatar
+        url={shownAvatar}
+        name={shownName}
+        size={48}
+        className="trust-avatar"
+      />
+
       <div className="trust-body">
         <span className="trust-role">
           {role === "lender" ? "Lender" : "Borrower"}
         </span>
+
         <span className="trust-namerow">
           {studentId ? (
             <Link
@@ -96,8 +105,11 @@ export default function TrustCard({
           )}
           {summary?.is_verified && <VerifiedBadge size="sm" />}
         </span>
+
         {shownProgram && <span className="trust-program">{shownProgram}</span>}
+
         {chipList}
+
         {studentId && (
           <Link to={`/students/${studentId}`} className="trust-more">
             See profile, items and ratings

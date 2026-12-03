@@ -9,6 +9,7 @@ import MyListings from "../components/MyListings";
 import ReviewList from "../components/ReviewList";
 import VerificationPanel from "../components/VerificationPanel";
 import VerifiedBadge from "../components/VerifiedBadge";
+import Avatar from "../components/Avatar";
 import {
   PlusIcon,
   RequestsIcon,
@@ -154,9 +155,12 @@ export default function Profile() {
         <section className="pf-hero" aria-label="Your profile">
           <div className="pf-cover" aria-hidden="true" />
           <div className="pf-hero-body">
-            <span className="pf-avatar" aria-hidden="true">
-              {initial}
-            </span>
+            <Avatar
+              url={profile?.avatar_url}
+              name={name}
+              size={100}
+              className="pf-avatar"
+            />
 
             <div className="pf-id">
               <h1>

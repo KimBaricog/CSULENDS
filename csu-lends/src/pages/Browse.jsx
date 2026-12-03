@@ -33,7 +33,7 @@ const DEFAULT_FILTERS = {
 
 const ITEM_COLUMNS =
   "id, owner_id, name, description, category, condition, pickup_spot, max_days, fee_per_day, " +
-  "photo_url, created_at, owner:profiles!owner_id(full_name)";
+  "photo_url, created_at, owner:profiles!items_owner_id_fkey(id, full_name, avatar_url)";
 
 // Search words match the name, description or category (done by the database).
 function applySearch(query, search) {

@@ -1,14 +1,15 @@
 import { Link } from "react-router-dom";
 import { formatFee } from "../lib/itemOptions";
-import { initialOf } from "../lib/people";
 import VerifiedBadge from "./VerifiedBadge";
+import Avatar from "./Avatar";
 import "./style/Itemcard.css";
 
-// lenderSummary (optional) adds the lender's average rating next to their name.
-// The card always renders right away; the rating and badge appear if the data arrives.
 export default function ItemCard({ item, onSelect, lenderSummary }) {
   const free = item.fee_per_day === 0;
+
   const lenderName = item.owner?.full_name || "A classmate";
+  const lenderAvatar = item.owner?.avatar_url || "";
+
   const hasRating = lenderSummary && lenderSummary.rating_count > 0;
 
   return (
@@ -26,9 +27,11 @@ export default function ItemCard({ item, onSelect, lenderSummary }) {
 
       <div className="itemcard-body">
         <h2>{item.name}</h2>
+
         <p className="itemcard-meta">
           {item.category} · {item.condition}
         </p>
+
         {item.description && (
           <p className="itemcard-description">{item.description}</p>
         )}
@@ -37,6 +40,7 @@ export default function ItemCard({ item, onSelect, lenderSummary }) {
           <span className={`itemcard-fee ${free ? "itemcard-fee--free" : ""}`}>
             {formatFee(item.fee_per_day)}
           </span>
+
           <span className="itemcard-days">
             Up to {item.max_days} {item.max_days === 1 ? "day" : "days"}
           </span>
@@ -47,17 +51,19 @@ export default function ItemCard({ item, onSelect, lenderSummary }) {
           className="itemcard-owner"
           aria-label={`View ${lenderName}'s profile`}
         >
-          <span className="itemcard-avatar" aria-hidden="true">
-            {initialOf(lenderName)}
-          </span>
+          <Avatar url={lenderAvatar} name={lenderName} size={40} />
+
           <span className="itemcard-ownername">{lenderName}</span>
+
           {lenderSummary?.is_verified && <VerifiedBadge size="sm" />}
+
           {hasRating && (
             <span className="itemcard-rating">
               ★ {Number(lenderSummary.rating_avg).toFixed(1)}
             </span>
           )}
         </Link>
+
         <p className="itemcard-pickup">{item.pickup_spot}</p>
       </div>
     </article>

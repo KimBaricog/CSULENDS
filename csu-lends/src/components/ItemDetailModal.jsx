@@ -220,8 +220,8 @@ export default function ItemDetailModal({ item, onClose }) {
             name={item.owner?.full_name}
             summary={lender}
             studentId={item.owner_id}
+            avatarUrl={item.owner?.avatar_url}
           />
-
           <ul className="detail-facts">
             <li>
               <FactIcon>

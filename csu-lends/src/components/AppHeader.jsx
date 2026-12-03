@@ -6,6 +6,7 @@ import useProfile from "../hooks/useProfile";
 import VerifiedBadge from "./VerifiedBadge";
 import NotificationBell from "./NotificationBell";
 import { useAppData } from "../context/AppData";
+import Avatar from "./Avatar";
 import {
   RequestsIcon,
   ChatIcon,
@@ -162,15 +163,18 @@ export default function AppHeader({
                 aria-expanded={menuOpen}
                 aria-label="Account menu"
               >
-                {initial}
+                <Avatar url={profile?.avatar_url} name={name} size={40} />
               </button>
 
               {menuOpen && (
                 <div className="app-header-dropdown" role="menu">
                   <div className="app-header-user">
-                    <span className="app-header-user-avatar" aria-hidden="true">
-                      {initial}
-                    </span>
+                    <Avatar
+                      url={profile?.avatar_url}
+                      name={name}
+                      size={44}
+                      className="app-header-user-avatar"
+                    />
                     <div className="app-header-user-text">
                       <strong>
                         {fullName || "Student"}

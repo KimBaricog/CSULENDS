@@ -55,20 +55,12 @@
   gap: 18px;
   padding: 0 24px 20px;
 }
-
 .pf-avatar {
-  flex: none;
-  width: 92px;
-  height: 92px;
-  margin-top: -46px;
-  display: grid;
-  place-items: center;
-  border: 5px solid var(--background-color, #fff);
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
-  background: var(--accent-color, #d8f05a);
-  color: #12202e;
-  font-size: 36px;
-  font-weight: 700;
+  object-fit: cover;
+  overflow: hidden;
 }
 
 .pf-id {
