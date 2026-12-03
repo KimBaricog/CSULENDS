@@ -12,9 +12,24 @@ import { useAppData } from "../context/AppData";
 import "./style/requests.css";
 
 const TABS = [
-  { key: "borrowing", label: "Borrowing" },
-  { key: "lending", label: "Lending" },
+  { key: "borrowing", label: "Borrowing", hint: "Things you asked to borrow" },
+  { key: "lending", label: "Lending", hint: "Requests on your items" },
 ];
+
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "pending", label: "Pending" },
+  { key: "accepted", label: "Accepted" },
+  { key: "returned", label: "Returned" },
+  { key: "closed", label: "Closed" }, // declined or cancelled
+];
+
+const matchesFilter = (request, filter) => {
+  if (filter === "all") return true;
+  if (filter === "closed")
+    return request.status === "declined" || request.status === "cancelled";
+  return request.status === filter;
+};
 
 const BASE_COLUMNS =
   "id, item_id, borrower_id, start_date, end_date, total_fee, status, message, created_at";
@@ -24,6 +39,7 @@ export default function Requests() {
   const userId = session?.user?.id;
 
   const [tab, setTab] = useState("borrowing");
+  const [filter, setFilter] = useState("all");
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,7 +55,8 @@ export default function Requests() {
     setLoading(true);
     setError("");
 
-    const itemFields = "name, photo_url, pickup_spot, fee_per_day, owner_id, owner:profiles!owner_id(full_name)";
+    const itemFields =
+      "name, photo_url, pickup_spot, fee_per_day, owner_id, owner:profiles!owner_id(full_name)";
 
     // Borrowing: requests I made. Lending: requests on items I own.
     const query =
@@ -50,7 +67,9 @@ export default function Requests() {
             .eq("borrower_id", userId)
         : supabase
             .from("borrow_requests")
-            .select(`${BASE_COLUMNS}, item:items!inner(${itemFields}), borrower:profiles!borrower_id(full_name, program)`)
+            .select(
+              `${BASE_COLUMNS}, item:items!inner(${itemFields}), borrower:profiles!borrower_id(full_name, program)`,
+            )
             .eq("item.owner_id", userId);
 
     query
@@ -60,7 +79,9 @@ export default function Requests() {
         if (!active) return;
         if (fetchError) {
           console.error("Could not load requests:", fetchError);
-          setError(`Could not load your requests (${fetchError.code || "error"}). Please refresh the page.`);
+          setError(
+            `Could not load your requests (${fetchError.code || "error"}). Please refresh the page.`,
+          );
           setRequests([]);
         } else {
           setRequests(data || []);
@@ -79,6 +100,11 @@ export default function Requests() {
     return () => clearTimeout(timer);
   }, [notice]);
 
+  const changeTab = (key) => {
+    setTab(key);
+    setFilter("all");
+  };
+
   // Returns null on success, or a message to show on the card.
   const changeStatus = async (request, newStatus) => {
     const { data, error: updateError } = await supabase
@@ -89,14 +115,20 @@ export default function Requests() {
 
     if (updateError) {
       // 23P01 = the dates clash with another accepted loan of the same item.
-      if (updateError.code === "23P01") return "These dates overlap with another accepted request for this item.";
+      if (updateError.code === "23P01")
+        return "These dates overlap with another accepted request for this item.";
       return updateError.message?.includes("not allowed")
         ? "This request has already changed. Refresh the page."
         : "Could not save. Please try again.";
     }
-    if (!data || data.length === 0) return "Could not save. Please refresh the page.";
+    if (!data || data.length === 0)
+      return "Could not save. Please refresh the page.";
 
-    setRequests((current) => current.map((r) => (r.id === request.id ? { ...r, status: newStatus } : r)));
+    setRequests((current) =>
+      current.map((r) =>
+        r.id === request.id ? { ...r, status: newStatus } : r,
+      ),
+    );
     const messages = {
       accepted: "Request accepted. A chat is now open with the borrower.",
       declined: "Request declined.",
@@ -109,7 +141,8 @@ export default function Requests() {
   };
 
   // The other person in each request (the owner when I borrow, the borrower when I lend).
-  const otherIdOf = (request) => (tab === "lending" ? request.borrower_id : request.item?.owner_id);
+  const otherIdOf = (request) =>
+    tab === "lending" ? request.borrower_id : request.item?.owner_id;
   const summaries = useStudentSummaries(requests.map(otherIdOf));
 
   // Chat window, and the receipts (accepted agreements) for my accepted and returned loans.
@@ -142,7 +175,10 @@ export default function Requests() {
   // Ratings I have already given for finished loans, and the rating popup.
   const [myReviews, setMyReviews] = useState({});
   const [ratingFor, setRatingFor] = useState(null);
-  const returnedIds = requests.filter((r) => r.status === "returned").map((r) => r.id).join(",");
+  const returnedIds = requests
+    .filter((r) => r.status === "returned")
+    .map((r) => r.id)
+    .join(",");
 
   useEffect(() => {
     if (!userId || !returnedIds) return undefined;
@@ -169,21 +205,44 @@ export default function Requests() {
 
   // Open requests first, then finished ones.
   const sorted = useMemo(() => {
-    const rank = { pending: 0, accepted: 1, returned: 2, declined: 3, cancelled: 3 };
-    return [...requests].sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9));
+    const rank = {
+      pending: 0,
+      accepted: 1,
+      returned: 2,
+      declined: 3,
+      cancelled: 3,
+    };
+    return [...requests].sort(
+      (a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9),
+    );
   }, [requests]);
 
-  const waitingCount = requests.filter((r) => r.status === "pending").length;
+  const counts = useMemo(() => {
+    const result = {};
+    FILTERS.forEach((f) => {
+      result[f.key] = requests.filter((r) => matchesFilter(r, f.key)).length;
+    });
+    return result;
+  }, [requests]);
+
+  const visible = sorted.filter((r) => matchesFilter(r, filter));
+  const waitingCount = counts.pending;
+  const currentTab = TABS.find((t) => t.key === tab);
 
   return (
-    <div className="requests-page">
+    <div className="reqp-page">
       <AppHeader showSearch={false} />
 
-      <main className="requests-main">
-        <h1>My requests</h1>
-        <p className="requests-sub">Track what you are borrowing and what classmates ask to borrow from you.</p>
+      <main className="reqp-main">
+        <header className="reqp-head">
+          <h1>My requests</h1>
+          <p>
+            Track what you are borrowing and what classmates ask to borrow from
+            you.
+          </p>
+        </header>
 
-        <div className="requests-tabs" role="tablist" aria-label="Request type">
+        <div className="reqp-tabs" role="tablist" aria-label="Request type">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -191,62 +250,132 @@ export default function Requests() {
               role="tab"
               aria-selected={tab === t.key}
               className={tab === t.key ? "is-on" : ""}
-              onClick={() => setTab(t.key)}
+              onClick={() => changeTab(t.key)}
             >
-              {t.label}
+              <strong>{t.label}</strong>
+              <span>{t.hint}</span>
+              {tab === t.key && waitingCount > 0 && (
+                <em className="reqp-badge">{waitingCount}</em>
+              )}
             </button>
           ))}
         </div>
 
-        <p className="requests-notice" role="status" aria-live="polite">{notice}</p>
-
         {!loading && !error && waitingCount > 0 && (
-          <p className="requests-summary">
+          <div className="reqp-alert" role="status">
+            <span aria-hidden="true">!</span>
             {tab === "lending"
               ? `${waitingCount} ${waitingCount === 1 ? "request needs" : "requests need"} your reply.`
               : `${waitingCount} ${waitingCount === 1 ? "request is" : "requests are"} waiting for a reply.`}
+          </div>
+        )}
+
+        {requests.length > 0 && (
+          <div
+            className="reqp-filters"
+            role="group"
+            aria-label="Filter by status"
+          >
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={filter === f.key ? "is-on" : ""}
+                aria-pressed={filter === f.key}
+                onClick={() => setFilter(f.key)}
+              >
+                {f.label}
+                <span>{counts[f.key]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loading && (
+          <div className="reqp-list" aria-busy="true" aria-label="Loading">
+            {[0, 1, 2].map((n) => (
+              <div key={n} className="reqp-skeleton" />
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <p className="reqp-state reqp-state--error" role="alert">
+            {error}
           </p>
         )}
 
-        {loading && <p className="requests-state">Loading...</p>}
-        {error && <p className="requests-state requests-state--error" role="alert">{error}</p>}
-
         {!loading && !error && requests.length === 0 && (
-          <div className="requests-state">
+          <div className="reqp-state">
+            <span className="reqp-state-icon" aria-hidden="true">
+              {tab === "borrowing" ? "🔍" : "📦"}
+            </span>
             {tab === "borrowing" ? (
               <>
                 <h2>You have not asked to borrow anything yet</h2>
                 <p>Find something you need and send a request.</p>
-                <Link to="/browse" className="requests-action">Browse items</Link>
+                <Link to="/browse" className="reqp-action">
+                  Browse items
+                </Link>
               </>
             ) : (
               <>
                 <h2>No one has asked to borrow your items yet</h2>
                 <p>Requests on your approved items show up here.</p>
-                <Link to="/lend" className="requests-action">+ Lend an item</Link>
+                <Link to="/lend" className="reqp-action">
+                  + Lend an item
+                </Link>
               </>
             )}
           </div>
         )}
 
-        <div className="requests-list">
-          {sorted.map((request) => (
-            <RequestCard
-              key={request.id}
-              request={request}
-              mode={tab}
-              onChangeStatus={changeStatus}
-              summary={summaries[otherIdOf(request)]}
-              myReview={myReviews[request.id]}
-              onRate={setRatingFor}
-              chat={chats[request.id]}
-              onOpenChat={setChatFor}
-              receipt={receipts[request.id]}
-              onOpenReceipt={setReceiptFor}
-            />
-          ))}
-        </div>
+        {!loading && !error && requests.length > 0 && visible.length === 0 && (
+          <div className="reqp-state">
+            <h2>Nothing here</h2>
+            <p>
+              No {FILTERS.find((f) => f.key === filter)?.label.toLowerCase()}{" "}
+              requests in {currentTab.label.toLowerCase()}.
+            </p>
+            <button
+              type="button"
+              className="reqp-action"
+              onClick={() => setFilter("all")}
+            >
+              Show all
+            </button>
+          </div>
+        )}
+
+        {!loading && (
+          <div className="reqp-list">
+            {visible.map((request) => (
+              <RequestCard
+                key={request.id}
+                request={request}
+                mode={tab}
+                onChangeStatus={changeStatus}
+                summary={summaries[otherIdOf(request)]}
+                myReview={myReviews[request.id]}
+                onRate={setRatingFor}
+                chat={chats[request.id]}
+                onOpenChat={setChatFor}
+                receipt={receipts[request.id]}
+                onOpenReceipt={setReceiptFor}
+              />
+            ))}
+          </div>
+        )}
       </main>
+
+      {/* Toast: always rendered so screen readers announce changes. */}
+      <p
+        className={`reqp-toast ${notice ? "is-on" : ""}`}
+        role="status"
+        aria-live="polite"
+      >
+        {notice}
+      </p>
 
       {chatFor && chats[chatFor.id] && (
         <ChatModal
@@ -258,12 +387,21 @@ export default function Requests() {
         />
       )}
 
-      {receiptFor && <ReceiptModal agreement={receiptFor} onClose={() => setReceiptFor(null)} />}
+      {receiptFor && (
+        <ReceiptModal
+          agreement={receiptFor}
+          onClose={() => setReceiptFor(null)}
+        />
+      )}
 
       {ratingFor && (
         <RatingModal
           request={ratingFor}
-          otherName={(tab === "lending" ? ratingFor.borrower?.full_name : ratingFor.item?.owner?.full_name) || "this student"}
+          otherName={
+            (tab === "lending"
+              ? ratingFor.borrower?.full_name
+              : ratingFor.item?.owner?.full_name) || "this student"
+          }
           role={tab === "lending" ? "borrower" : "lender"}
           existing={myReviews[ratingFor.id] || null}
           onClose={() => setRatingFor(null)}

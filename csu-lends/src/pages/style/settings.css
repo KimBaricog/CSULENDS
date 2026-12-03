@@ -1,0 +1,224 @@
+.settings-page {
+  min-height: 100vh;
+  background: var(--primary-background-color, #f6f8fa);
+  font-family: var(--font-family, Poppins, system-ui, sans-serif);
+  color: var(--primary-font-color, #12202e);
+}
+
+.settings-main {
+  box-sizing: border-box;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 16px 96px;
+}
+
+.settings-main h1 {
+  margin: 0;
+  font-size: 28px;
+}
+.settings-main h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.settings-sub {
+  margin: 4px 0 24px;
+  color: var(--muted-font-color, #667385);
+  font-size: 14px;
+}
+
+.settings-card {
+  margin-bottom: 32px;
+  padding: 20px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 18px;
+  background: var(--background-color, #fff);
+}
+
+.settings-account {
+  margin: 16px 0 0;
+}
+.settings-account div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-color, #e3e8ee);
+  font-size: 14px;
+}
+.settings-account dt {
+  color: var(--muted-font-color, #667385);
+}
+.settings-account dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.settings-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff3d6;
+  color: #7a4b00;
+  font-size: 12.5px;
+}
+.settings-pill--ok {
+  background: #dff6e4;
+  color: #14612a;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.settings-btn {
+  min-height: 40px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.settings-btn--primary {
+  border: 0;
+  background: var(--accent-color, #d8f05a);
+  color: #12202e;
+}
+.settings-btn--outline {
+  border: 1px solid var(--border-color, #e3e8ee);
+  background: none;
+  color: inherit;
+}
+.settings-btn:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
+.settings-policies-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.settings-policies-head span {
+  font-size: 12.5px;
+  color: var(--muted-font-color, #667385);
+}
+
+.settings-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.settings-jump a {
+  padding: 6px 12px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 999px;
+  background: var(--background-color, #fff);
+  color: inherit;
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.settings-jump a:hover {
+  background: var(--surface-color, #eef1f5);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-policy {
+  scroll-margin-top: 88px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 16px;
+  background: var(--background-color, #fff);
+  overflow: hidden;
+}
+
+.settings-policy summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.settings-policy summary::-webkit-details-marker {
+  display: none;
+}
+.settings-policy summary:hover {
+  background: var(--surface-color, #eef1f5);
+}
+.settings-policy summary:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: -3px;
+}
+
+.settings-policy summary svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  transition: transform 0.2s ease;
+}
+.settings-policy[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.settings-policy ul {
+  margin: 0;
+  padding: 4px 16px 16px 36px;
+  border-top: 1px solid var(--border-color, #e3e8ee);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.settings-policy li {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.settings-contact {
+  margin-top: 24px;
+  font-size: 13.5px;
+  color: var(--muted-font-color, #667385);
+}
+.settings-contact a {
+  color: var(--primary-color, #2557e8);
+}
+
+@media (max-width: 600px) {
+  .settings-main {
+    padding: 20px 14px 96px;
+  }
+  .settings-account div {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .settings-account dd {
+    text-align: left;
+  }
+  .settings-actions .settings-btn {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+  .settings-jump {
+    display: none;
+  } /* the accordion is short enough on phones */
+}

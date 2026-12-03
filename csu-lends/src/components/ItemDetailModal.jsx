@@ -5,10 +5,10 @@ import useSession from "../hooks/useSession";
 import useProfile from "../hooks/useProfile";
 import useStudentSummaries from "../hooks/useStudentSummaries";
 import TrustCard from "./TrustCard";
+import VerifyNotice from "./VerifyNotice";
 import { formatFee } from "../lib/itemOptions";
 import "./style/itemdetailmodal.css";
-import VerifyNotice from "./VerifyNotice";
-
+import { createPortal } from "react-dom";
 // Dates are plain "YYYY-MM-DD" text, in the student's own time zone.
 const toInputDate = (date) =>
   new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -39,6 +39,20 @@ function shortName(fullName) {
     : `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
 }
 
+const FactIcon = ({ children }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <g
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </g>
+  </svg>
+);
+
 // Popup with the item's details and the "Request to borrow" form.
 export default function ItemDetailModal({ item, onClose }) {
   const { session } = useSession();
@@ -55,26 +69,34 @@ export default function ItemDetailModal({ item, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const summaries = useStudentSummaries([item.owner_id]);
   const lender = summaries[item.owner_id];
   const isOwner = item.owner_id === userId;
   const loanDays = Math.max(1, daysBetween(start, end));
   const total = item.fee_per_day * loanDays;
-  const [previewimg, setpreview] = useState(false);
+  const free = item.fee_per_day === 0;
 
-  // Escape closes the popup, the page behind it stops scrolling, and focus moves inside.
+  // Escape closes the photo viewer first, then the popup. The page behind stops scrolling.
   useEffect(() => {
-    const handleKey = (e) => e.key === "Escape" && onClose();
+    const handleKey = (e) => {
+      if (e.key !== "Escape") return;
+      if (previewOpen) setPreviewOpen(false);
+      else onClose();
+    };
     document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [onClose, previewOpen]);
+
+  useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     return () => {
-      document.removeEventListener("keydown", handleKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [onClose]);
+  }, []);
 
   const handleStartChange = (value) => {
     setStart(value);
@@ -125,13 +147,6 @@ export default function ItemDetailModal({ item, onClose }) {
     setSent(true);
   };
 
-  const handleImagepreview = () => {
-    setpreview(true);
-  };
-
-  const closeImgPreview = () => {
-    setpreview(false);
-  };
   return (
     <div
       className="detail-overlay"
@@ -143,6 +158,8 @@ export default function ItemDetailModal({ item, onClose }) {
         aria-modal="true"
         aria-labelledby="detail-title"
       >
+        <span className="detail-grabber" aria-hidden="true" />
+
         <button
           ref={closeRef}
           type="button"
@@ -150,29 +167,46 @@ export default function ItemDetailModal({ item, onClose }) {
           onClick={onClose}
           aria-label="Close"
         >
-          ×
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M6 6l12 12M18 6L6 18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          </svg>
         </button>
 
-        <div className="detail-photo" onClick={handleImagepreview}>
-          <img src={item.photo_url} alt={item.name} />
-        </div>
-
-        <div
-          className="image-preview"
-          style={{ display: previewimg ? "flex" : "none" }}
+        <button
+          type="button"
+          className="detail-photo"
+          onClick={() => setPreviewOpen(true)}
+          aria-label={`View a larger photo of ${item.name}`}
         >
-          <button onClick={closeImgPreview} id="img-close">
-            x
-          </button>
           <img src={item.photo_url} alt={item.name} />
-        </div>
+          <span className="detail-photo-hint">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Enlarge
+          </span>
+        </button>
 
         <div className="detail-body">
           <div className="detail-top">
-            <h2 id="detail-title">{item.name}</h2>
-            <span
-              className={`detail-fee ${item.fee_per_day === 0 ? "detail-fee--free" : ""}`}
-            >
+            <div>
+              <span className="detail-chip">{item.category}</span>
+              <h2 id="detail-title">{item.name}</h2>
+            </div>
+            <span className={`detail-fee ${free ? "detail-fee--free" : ""}`}>
               {formatFee(item.fee_per_day)}
             </span>
           </div>
@@ -190,27 +224,43 @@ export default function ItemDetailModal({ item, onClose }) {
 
           <ul className="detail-facts">
             <li>
-              <span>Category</span>
-              <strong>{item.category}</strong>
+              <FactIcon>
+                <path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.2l5.9-.9z" />
+              </FactIcon>
+              <div>
+                <span>Condition</span>
+                <strong>{item.condition}</strong>
+              </div>
             </li>
             <li>
-              <span>Condition</span>
-              <strong>{item.condition}</strong>
+              <FactIcon>
+                <path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </FactIcon>
+              <div>
+                <span>Pickup</span>
+                <strong>{item.pickup_spot}</strong>
+              </div>
             </li>
             <li>
-              <span>Pickup</span>
-              <strong>{item.pickup_spot}</strong>
-            </li>
-            <li>
-              <span>Longest loan</span>
-              <strong>
-                {item.max_days} {item.max_days === 1 ? "day" : "days"}
-              </strong>
+              <FactIcon>
+                <rect x="4" y="5" width="16" height="15" rx="2" />
+                <path d="M4 10h16M9 3v4M15 3v4" />
+              </FactIcon>
+              <div>
+                <span>Longest loan</span>
+                <strong>
+                  {item.max_days} {item.max_days === 1 ? "day" : "days"}
+                </strong>
+              </div>
             </li>
           </ul>
 
           {sent ? (
             <div className="detail-sent" role="status">
+              <span className="detail-sent-icon" aria-hidden="true">
+                ✓
+              </span>
               <strong>Request sent!</strong>
               <p>
                 {shortName(item.owner?.full_name)} will accept or decline it.
@@ -234,8 +284,9 @@ export default function ItemDetailModal({ item, onClose }) {
               This is your item, so you cannot request it.
             </p>
           ) : !session ? (
-            <div className="detail-note">
-              <p>Log in to request this item.</p>
+            <div className="detail-guest">
+              <strong>Want to borrow this?</strong>
+              <p>Log in or create an account to send a request.</p>
               <div className="detail-actions">
                 <Link to="/login" className="detail-btn detail-btn--primary">
                   Log in
@@ -248,7 +299,9 @@ export default function ItemDetailModal({ item, onClose }) {
           ) : needsVerification ? (
             <VerifyNotice action="borrow items" compact />
           ) : (
-            <form onSubmit={handleRequest} noValidate>
+            <form className="detail-form" onSubmit={handleRequest} noValidate>
+              <h3>Request to borrow</h3>
+
               <div className="detail-dates">
                 <label>
                   <span>Pick up</span>
@@ -319,6 +372,30 @@ export default function ItemDetailModal({ item, onClose }) {
           )}
         </div>
       </div>
+
+      {previewOpen &&
+        createPortal(
+          <div
+            className="image-preview"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Photo"
+            onMouseDown={(e) =>
+              e.target === e.currentTarget && setPreviewOpen(false)
+            }
+          >
+            <button
+              type="button"
+              id="img-close"
+              onClick={() => setPreviewOpen(false)}
+              aria-label="Close photo"
+            >
+              ×
+            </button>
+            <img src={item.photo_url} alt={item.name} />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

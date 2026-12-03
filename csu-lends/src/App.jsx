@@ -14,6 +14,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 import AppLayout from "./components/AppLayout";
 import Chats from "./pages/Chats";
+import Settings from "./pages/Settings";
 
 // Temporary page for routes you have not built yet.
 function ComingSoon({ title }) {
@@ -30,6 +31,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/settings" element={<Settings />} />;
         <Route path="/" element={<Browse />} />
         <Route path="/landingpage" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
@@ -38,7 +40,6 @@ function App() {
           path="/forgot-password"
           element={<ComingSoon title="Forgot password" />}
         />
-
         {/* Everything below needs a login. AppLayout adds the bottom bar, notifications, and chat counts. */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
@@ -54,7 +55,6 @@ function App() {
             <Route path="/chats" element={<Chats />} />
           </Route>
         </Route>
-
         <Route path="*" element={<ComingSoon title="Page not found" />} />
       </Routes>
     </BrowserRouter>

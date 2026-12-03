@@ -4,10 +4,10 @@
   top: 0;
   z-index: 20;
   height: 72px;
-  padding: 0 56px;
+  padding: 0 40px;
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 24px;
   background: var(--background-color, #ffffff);
   border-bottom: 1px solid var(--border-color, #e3e8ee);
   font-family: var(
@@ -21,23 +21,11 @@
   color: var(--primary-font-color, #12202e);
 }
 
-.message {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--surface-color, #eef1f5);
-  color: var(--primary-font-color, #12202e);
-  cursor: pointer;
-}
+/* ---------- Brand ---------- */
 .app-header-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   flex: none;
   font-size: 22px;
   font-weight: 700;
@@ -47,28 +35,44 @@
 }
 
 .app-header-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
   background: var(--accent-color, #d8f05a);
+  overflow: hidden;
+}
+
+.app-header-dot img {
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+  display: block;
 }
 
 /* ---------- Search ---------- */
 .app-header-search {
   flex: 1;
   max-width: 520px;
-  height: 46px;
+  height: 44px;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 0 16px;
   border: 1px solid var(--border-color, #e3e8ee);
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--primary-background-color, #f6f8fa);
   color: var(--muted-font-color, #667385);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
 }
 
 .app-header-search:focus-within {
+  background: var(--background-color, #fff);
   border-color: var(--primary-color, #2557e8);
   box-shadow: 0 0 0 4px rgba(37, 87, 232, 0.12);
 }
@@ -98,23 +102,127 @@
 .app-header-right {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 14px;
   margin-left: auto;
 }
 
+.app-header-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.app-header-divider {
+  width: 1px;
+  height: 26px;
+  background: var(--border-color, #e3e8ee);
+}
+
+/* Icons */
+.app-header-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.app-header-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Nav links with an icon */
 .app-header-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
   font-size: 14.5px;
   font-weight: 600;
+  color: var(--muted-font-color, #667385);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.app-header-link:hover {
+  background: var(--surface-color, #eef1f5);
+  color: var(--primary-font-color, #12202e);
+}
+
+.app-header-link.is-active {
+  background: var(--surface-color, #eef1f5);
+  color: var(--primary-font-color, #12202e);
+}
+
+/* Red dot for unread chats */
+.app-header-iconwrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.app-header-unread {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  box-sizing: content-box;
+  border: 2px solid var(--background-color, #fff);
+  border-radius: 50%;
+  background: #e5484d;
+}
+
+/* Lend button */
+.app-header-lend {
+  height: 40px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 12px;
+  background: var(--accent-color, #d8f05a);
+  color: #12202e;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+
+.app-header-lend:hover {
+  filter: brightness(0.96);
+}
+
+.app-header-lend:active {
+  transform: scale(0.98);
+}
+
+/* ---------- Guest buttons ---------- */
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
   color: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.app-header-link:hover {
-  color: var(--primary-color, #2557e8);
+.header-link:hover {
+  background: var(--surface-color, #eef1f5);
 }
 
-.app-header-lend {
+.header-btn-primary {
   height: 40px;
   padding: 0 20px;
   display: inline-flex;
@@ -128,7 +236,7 @@
   white-space: nowrap;
 }
 
-.app-header-lend:hover {
+.header-btn-primary:hover {
   filter: brightness(0.96);
 }
 
@@ -140,48 +248,108 @@
 .app-header-avatar {
   width: 40px;
   height: 40px;
-  border: 0;
+  border: 2px solid transparent;
   border-radius: 50%;
   background: var(--accent-color, #d8f05a);
   color: #12202e;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+
+.app-header-avatar:hover,
+.app-header-avatar[aria-expanded="true"] {
+  box-shadow: 0 0 0 4px rgba(216, 240, 90, 0.45);
 }
 
 .app-header-dropdown {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 12px);
   right: 0;
-  width: 240px;
+  width: 264px;
   padding: 8px;
   border: 1px solid var(--border-color, #e3e8ee);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--background-color, #ffffff);
-  box-shadow: 0 16px 36px rgba(18, 32, 46, 0.14);
+  box-shadow: 0 18px 40px rgba(18, 32, 46, 0.16);
+  animation: app-header-pop 0.14s ease-out;
+  transform-origin: top right;
+}
+
+@keyframes app-header-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .app-header-user {
   display: flex;
-  flex-direction: column;
-  padding: 10px 12px 12px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 12px;
   margin-bottom: 6px;
   border-bottom: 1px solid var(--border-color, #e3e8ee);
 }
 
-.app-header-user strong {
+.app-header-user-avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-color, #d8f05a);
+  color: #12202e;
+  font-weight: 700;
+}
+
+.app-header-user-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header-user-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 14px;
 }
 
-.app-header-user span {
+.app-header-user-text span {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12.5px;
   color: var(--muted-font-color, #667385);
 }
 
-.app-header-item {
+.app-header-verify {
   display: block;
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff7e6;
+  color: #7a4b00;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-header-verify:hover {
+  background: #ffefc9;
+}
+
+.app-header-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
@@ -196,17 +364,58 @@
   cursor: pointer;
 }
 
+.app-header-item .app-header-icon {
+  color: var(--muted-font-color, #667385);
+}
+
 .app-header-item:hover {
   background: var(--surface-color, #eef1f5);
 }
 
+.app-header-item--danger,
+.app-header-item--danger .app-header-icon {
+  color: #b42318;
+}
+
+.app-header-item--danger:hover {
+  background: #fdecea;
+}
+
+.app-header-sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--border-color, #e3e8ee);
+}
+
+/* ---------- Focus ---------- */
 .app-header-lend:focus-visible,
 .app-header-link:focus-visible,
 .app-header-avatar:focus-visible,
 .app-header-item:focus-visible,
-.app-header-brand:focus-visible {
+.app-header-brand:focus-visible,
+.app-header-verify:focus-visible,
+.header-link:focus-visible,
+.header-btn-primary:focus-visible {
   outline: 3px solid var(--primary-color, #2557e8);
   outline-offset: 2px;
+}
+
+/* ---------- Smaller laptops: icons only, labels hidden ---------- */
+@media (max-width: 1180px) {
+  .app-header {
+    padding: 0 24px;
+    gap: 16px;
+  }
+
+  .app-header-label {
+    display: none;
+  }
+
+  .app-header-link {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
 }
 
 /* ---------- Tablets and phones ----------
@@ -218,7 +427,7 @@
   }
 
   /* Visitors have no bottom bar, so they keep a slim top bar
-     with the logo, Log in and Sign up. Browse already has its own
+     with the logo, Log in and Create account. Browse already has its own
      mobile search box, so the header search is hidden here. */
   .app-header.app-header--guest {
     display: flex;
@@ -237,18 +446,23 @@
   }
 
   .app-header--guest .app-header-right {
-    gap: 14px;
+    gap: 8px;
   }
 
-  .app-header--guest .app-header-lend {
+  .app-header--guest .header-btn-primary {
     height: 36px;
     padding: 0 16px;
   }
+
+  .app-header--guest .header-link {
+    padding: 0 10px;
+  }
 }
 
-/* Very small phones: drop the brand name, keep the logo. */
-@media (max-width: 380px) {
-  .app-header--guest .app-header-brand {
-    font-size: 0;
+/* Very small phones: keep the logo, hide the name and the Log in icon. */
+@media (max-width: 400px) {
+  .app-header--guest .app-header-brandname,
+  .app-header--guest .header-link .app-header-icon {
+    display: none;
   }
 }

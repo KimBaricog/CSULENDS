@@ -1,13 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
+import useCountdown from "../hooks/useCountdown";
 import AppHeader from "../components/AppHeader";
 import ChatModal from "../components/ChatModal";
+import { ChatIcon } from "../components/HeaderIcons";
+import { formatCountdown } from "../lib/chat";
 import { useAppData } from "../context/AppData";
 import "./style/chats.css";
 
 const POLL_MS = 10000;
+
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "unread", label: "Unread" },
+  { key: "borrowing", label: "Borrowing" },
+  { key: "lending", label: "Lending" },
+];
 
 // Same columns Requests.jsx uses, so the select is known to work.
 const REQUEST_SELECT =
@@ -33,6 +43,19 @@ function previewText(message, userId) {
   return `${prefix}${message.body || ""}`;
 }
 
+// Shows how long the chat has left once the item is returned.
+function ChatTag({ chat }) {
+  const remaining = useCountdown(chat.closes_at);
+  if (!chat.returned_at && !chat.closes_at) return null;
+  if (remaining !== null && remaining <= 0)
+    return <span className="chats-tag chats-tag--ended">Ended</span>;
+  return (
+    <span className="chats-tag">
+      Deleted in {remaining !== null ? formatCountdown(remaining) : "24 hours"}
+    </span>
+  );
+}
+
 export default function Chats() {
   const { session } = useSession();
   const userId = session?.user?.id;
@@ -42,6 +65,8 @@ export default function Chats() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(null);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
 
   // Keep the latest chats in a ref, and only reload when the set of chats changes.
   const chatsRef = useRef(chats);
@@ -49,7 +74,7 @@ export default function Chats() {
   const chatKey = Object.entries(chats || {})
     .map(
       ([requestId, c]) =>
-        `${requestId}:${c.conversation_id}:${c.returned_at || ""}`,
+        `${requestId}:${c.conversation_id}:${c.returned_at || ""}:${c.unread || 0}`,
     )
     .join(",");
 
@@ -132,16 +157,110 @@ export default function Chats() {
     load();
   };
 
+  // Unread counts always come from the latest chats, so badges clear right after reading.
+  const unreadOf = (row) => chats?.[row.request.id]?.unread || 0;
+
+  const counts = useMemo(
+    () => ({
+      all: rows.length,
+      unread: rows.filter((r) => (chats?.[r.request.id]?.unread || 0) > 0)
+        .length,
+      borrowing: rows.filter((r) => r.mode === "borrowing").length,
+      lending: rows.filter((r) => r.mode === "lending").length,
+    }),
+    [rows, chats],
+  );
+
+  const visible = useMemo(() => {
+    const words = search.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (filter === "unread" && unreadOf(row) === 0) return false;
+      if (filter === "borrowing" && row.mode !== "borrowing") return false;
+      if (filter === "lending" && row.mode !== "lending") return false;
+      if (!words) return true;
+      return `${row.otherName} ${row.request.item?.name || ""}`
+        .toLowerCase()
+        .includes(words);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, filter, search, chats]);
+
   return (
     <div className="chats-page">
       <AppHeader showSearch={false} />
-      <main className="chats-layout">
-        <h1>Chats</h1>
-        <p className="chats-subtitle">
-          Your conversations about borrowed and lent items.
-        </p>
 
-        {loading && <p className="chats-state">Loading...</p>}
+      <main className="chats-layout">
+        <header className="chats-head">
+          <div>
+            <h1>Chats</h1>
+            <p className="chats-subtitle">
+              Your conversations about borrowed and lent items.
+            </p>
+          </div>
+          {counts.unread > 0 && (
+            <span className="chats-unread-pill">{counts.unread} unread</span>
+          )}
+        </header>
+
+        {rows.length > 0 && (
+          <>
+            <div className="chats-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <g
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-4-4" />
+                </g>
+              </svg>
+              <input
+                type="search"
+                placeholder="Search by name or item"
+                aria-label="Search chats"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <div
+              className="chats-filters"
+              role="group"
+              aria-label="Filter chats"
+            >
+              {FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  className={filter === f.key ? "is-on" : ""}
+                  aria-pressed={filter === f.key}
+                  onClick={() => setFilter(f.key)}
+                >
+                  {f.label}
+                  <span>{counts[f.key]}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {loading && (
+          <ul className="chats-list" aria-busy="true" aria-label="Loading">
+            {[0, 1, 2, 3].map((n) => (
+              <li key={n} className="chats-skeleton">
+                <span className="chats-skeleton-avatar" />
+                <span className="chats-skeleton-lines">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
         {error && (
           <p className="chats-state chats-state--error" role="alert">
             {error}
@@ -150,6 +269,9 @@ export default function Chats() {
 
         {!loading && !error && rows.length === 0 && (
           <div className="chats-state">
+            <span className="chats-state-icon">
+              <ChatIcon />
+            </span>
             <h2>No chats yet</h2>
             <p>A chat opens when a lender accepts a request.</p>
             <Link to="/browse" className="chats-action">
@@ -158,53 +280,80 @@ export default function Chats() {
           </div>
         )}
 
-        <ul className="chats-list">
-          {rows.map(({ request, chat, mode, otherName, last }) => {
-            const ended =
-              chat.closes_at && new Date(chat.closes_at) <= new Date();
-            return (
-              <li key={request.id}>
-                <button
-                  type="button"
-                  className="chats-row"
-                  onClick={() => setOpen({ request, chat, mode })}
-                >
-                  <span className="chats-avatar" aria-hidden="true">
-                    {otherName.trim()[0]?.toUpperCase() || "?"}
-                  </span>
+        {!loading && !error && rows.length > 0 && visible.length === 0 && (
+          <div className="chats-state">
+            <h2>No matching chats</h2>
+            <p>Try a different search or filter.</p>
+            <button
+              type="button"
+              className="chats-action"
+              onClick={() => {
+                setFilter("all");
+                setSearch("");
+              }}
+            >
+              Show all chats
+            </button>
+          </div>
+        )}
 
-                  <span className="chats-body">
-                    <span className="chats-top">
-                      <strong>{otherName}</strong>
-                      {last && <time>{timeLabel(last.created_at)}</time>}
+        {!loading && visible.length > 0 && (
+          <ul className="chats-list">
+            {visible.map((row) => {
+              const { request, chat, mode, otherName, last } = row;
+              const unread = unreadOf(row);
+              return (
+                <li key={request.id}>
+                  <button
+                    type="button"
+                    className={`chats-row ${unread > 0 ? "is-unread" : ""}`}
+                    aria-label={
+                      unread > 0 ? `${otherName}, ${unread} unread` : otherName
+                    }
+                    onClick={() => setOpen({ request, chat, mode })}
+                  >
+                    <span className="chats-avatar" aria-hidden="true">
+                      {otherName.trim()[0]?.toUpperCase() || "?"}
                     </span>
-                    <span className="chats-item">
-                      {request.item?.name} ·{" "}
-                      {mode === "lending" ? "You lend" : "You borrow"}
-                    </span>
-                    <span className="chats-preview">
-                      {previewText(last, userId)}
-                    </span>
-                    {ended ? (
-                      <span className="chats-tag chats-tag--ended">Ended</span>
-                    ) : chat.returned_at ? (
-                      <span className="chats-tag">Returned · closing soon</span>
-                    ) : null}
-                  </span>
 
-                  {request.item?.photo_url && (
-                    <img
-                      className="chats-thumb"
-                      src={request.item.photo_url}
-                      alt=""
-                      loading="lazy"
-                    />
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    <span className="chats-body">
+                      <span className="chats-top">
+                        <strong>{otherName}</strong>
+                        {last && <time>{timeLabel(last.created_at)}</time>}
+                      </span>
+                      <span className="chats-item">
+                        <em className={`chats-role chats-role--${mode}`}>
+                          {mode === "lending" ? "Lending" : "Borrowing"}
+                        </em>
+                        {request.item?.name}
+                      </span>
+                      <span className="chats-previewrow">
+                        <span className="chats-preview">
+                          {previewText(last, userId)}
+                        </span>
+                        {unread > 0 && (
+                          <span className="chats-badge">
+                            {unread > 9 ? "9+" : unread}
+                          </span>
+                        )}
+                      </span>
+                      <ChatTag chat={chat} />
+                    </span>
+
+                    {request.item?.photo_url && (
+                      <img
+                        className="chats-thumb"
+                        src={request.item.photo_url}
+                        alt=""
+                        loading="lazy"
+                      />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </main>
 
       {open && (
