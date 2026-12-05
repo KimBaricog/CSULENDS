@@ -1,0 +1,55 @@
+// Receives pushes while the app is closed and shows a system notification.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) =>
+  event.waitUntil(self.clients.claim()),
+);
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+
+  event.waitUntil(
+    (async () => {
+      // If the student is already looking at the app, the in-app bell covers it.
+      const windows = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      if (windows.some((w) => w.visibilityState === "visible" && w.focused))
+        return;
+
+      await self.registration.showNotification(data.title || "CSULends", {
+        body: data.body || "",
+        icon: "/csu-icon.svg",
+        badge: "/csu-icon.svg",
+        tag: data.tag || undefined, // same tag replaces the older notification
+        data: { link: data.link || "/notifications" },
+      });
+    })(),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const link = event.notification.data?.link || "/notifications";
+
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      const existing = windows[0];
+      if (existing) {
+        await existing.focus();
+        if ("navigate" in existing) await existing.navigate(link);
+        return;
+      }
+      await self.clients.openWindow(link);
+    })(),
+  );
+});

@@ -5,6 +5,7 @@ import useProfile from "../hooks/useProfile";
 import AppHeader from "../components/AppHeader";
 import { MAX_FEE } from "../lib/itemOptions";
 import "./style/settings.css";
+import PushToggle from "../components/PushToggle";
 
 const UPDATED = "December 3, 2026";
 const CONTACT_EMAIL = "kimbaricog4@gmail.com"; // change this
@@ -150,7 +151,7 @@ export default function Settings() {
         <p className="settings-sub">
           Your account and the rules that keep CSULends safe and fair.
         </p>
-
+        {user && <PushToggle />}
         {user && (
           <section className="settings-card" aria-labelledby="account-title">
             <h2 id="account-title">Account</h2>

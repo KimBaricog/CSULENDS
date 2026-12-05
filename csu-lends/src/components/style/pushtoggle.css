@@ -1,0 +1,75 @@
+.pushtoggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 16px;
+  background: var(--background-color, #fff);
+}
+
+.pushtoggle-text {
+  min-width: 0;
+}
+.pushtoggle-text strong {
+  font-size: 15px;
+}
+.pushtoggle-text p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted-font-color, #667385);
+}
+.pushtoggle-note {
+  color: #8a5500 !important;
+}
+.pushtoggle-error {
+  color: #b42318 !important;
+}
+
+.pushtoggle-switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border-color, #cfd6df);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.pushtoggle-switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(18, 32, 46, 0.3);
+  transition: transform 0.2s;
+}
+
+.pushtoggle-switch.is-on {
+  background: #2f9e5b;
+}
+.pushtoggle-switch.is-on span {
+  transform: translateX(22px);
+}
+.pushtoggle-switch:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.pushtoggle-switch:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .pushtoggle {
+    padding: 14px;
+  }
+}
