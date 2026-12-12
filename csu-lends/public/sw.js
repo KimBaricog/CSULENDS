@@ -28,8 +28,8 @@ self.addEventListener("push", (event) => {
 
       await self.registration.showNotification(data.title || "CSULends", {
         body: data.body || "",
-        icon: "/csu-icon.svg",
-        badge: "/csu-icon.svg",
+        icon: "/icons/icon-192.png", // phones cannot show SVG notification icons
+        badge: "/icons/badge-96.png", // white-only icon for the Android status bar
         tag, // same tag replaces the older notification
         renotify: Boolean(isChat), // still buzz when a chat's notification is replaced
         data: { link: data.link || "/notifications" },
