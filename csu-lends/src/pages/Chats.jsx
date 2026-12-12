@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useCountdown from "../hooks/useCountdown";
@@ -68,6 +68,8 @@ export default function Chats() {
   const [open, setOpen] = useState(null);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openId = searchParams.get("open");
 
   // Keep the latest chats in a ref, and only reload when the set of chats changes.
   const chatsRef = useRef(chats);
@@ -154,6 +156,14 @@ export default function Chats() {
     }, POLL_MS);
     return () => clearInterval(timer);
   }, [load, chatKey]);
+
+  // A chat notification links here with ?open=<request id>: open that chat once it has loaded.
+  useEffect(() => {
+    if (!openId || loading) return;
+    const row = rows.find((r) => String(r.request.id) === openId);
+    if (row) setOpen({ request: row.request, chat: row.chat, mode: row.mode });
+    setSearchParams({}, { replace: true });
+  }, [openId, loading, rows, setSearchParams]);
 
   const closeChat = () => {
     setOpen(null);

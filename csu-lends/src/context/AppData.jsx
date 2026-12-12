@@ -31,6 +31,7 @@ export function AppDataProvider({ children }) {
       .from("notifications")
       .select(NOTE_COLUMNS)
       .eq("user_id", userId)
+      .neq("kind", "message") // chat messages show on the Chats badge instead
       .order("created_at", { ascending: false })
       .limit(40);
     if (!error) setNotifications(data || []);

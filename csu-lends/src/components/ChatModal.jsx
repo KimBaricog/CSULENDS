@@ -116,8 +116,16 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
   useEffect(() => {
     if (messages.length === 0) return;
     supabase.rpc("mark_conversation_read", { p_conversation: conversationId }).then(refreshChats, () => {});
+    // Also clear this chat's notification, so the next new message can alert again.
+    supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("kind", "message")
+      .eq("request_id", request.id)
+      .is("read_at", null)
+      .then(() => {}, () => {});
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [messages.length, conversationId, refreshChats]);
+  }, [messages.length, conversationId, refreshChats, request.id]);
 
   // Escape closes the chat (when no popup is open on top), and the page behind stops scrolling.
   useEffect(() => {

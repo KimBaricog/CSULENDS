@@ -22,11 +22,16 @@ self.addEventListener("push", (event) => {
       if (windows.some((w) => w.visibilityState === "visible" && w.focused))
         return;
 
+      // Chat pushes are grouped per chat (their link names the chat); others by kind.
+      const isChat = typeof data.link === "string" && data.link.startsWith("/chats?open=");
+      const tag = isChat ? data.link : data.tag || undefined;
+
       await self.registration.showNotification(data.title || "CSULends", {
         body: data.body || "",
         icon: "/csu-icon.svg",
         badge: "/csu-icon.svg",
-        tag: data.tag || undefined, // same tag replaces the older notification
+        tag, // same tag replaces the older notification
+        renotify: Boolean(isChat), // still buzz when a chat's notification is replaced
         data: { link: data.link || "/notifications" },
       });
     })(),
