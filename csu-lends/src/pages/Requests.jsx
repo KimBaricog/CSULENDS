@@ -12,6 +12,7 @@ import ConditionCheckModal from "../components/ConditionCheckModal";
 import LoanReportModal from "../components/LoanReportModal";
 import { useAppData } from "../context/AppData";
 import "./style/requests.css";
+import { askConfirm } from "../lib/confirm";
 
 const TABS = [
   { key: "borrowing", label: "Borrowing", hint: "Things you asked to borrow" },
@@ -59,7 +60,7 @@ export default function Requests() {
     setError("");
 
     const itemFields =
-      "name, photo_url, pickup_spot, fee_per_day, owner_id, owner:profiles!owner_id(full_name)";
+      "name, photo_url, pickup_spot, fee_per_day, owner_id, owner:profiles!owner_id(full_name, avatar_url)";
 
     // Borrowing: requests I made. Lending: requests on items I own.
     const query =
@@ -71,7 +72,7 @@ export default function Requests() {
         : supabase
             .from("borrow_requests")
             .select(
-              `${BASE_COLUMNS}, item:items!inner(${itemFields}), borrower:profiles!borrower_id(full_name, program)`,
+              `${BASE_COLUMNS}, item:items!inner(${itemFields}), borrower:profiles!borrower_id(full_name, program, avatar_url)`,
             )
             .eq("item.owner_id", userId);
 
@@ -224,12 +225,14 @@ export default function Requests() {
     const pickedUp = checkins[request.id]?.received_at;
     // The loan never happened (no-show): nothing to compare, just close it.
     if (kind === "return" && !pickedUp) {
-      if (
-        !window.confirm(
-          "Close this loan? Use this only if the item never left your hands. Report a problem if the borrower did not show up.",
-        )
-      )
-        return;
+      const ok = await askConfirm({
+        title: "Close this loan?",
+        message:
+          "Use this only if the item never left your hands. If the borrower did not show up, report a problem instead.",
+        confirmText: "Close loan",
+        cancelText: "Go back",
+      });
+      if (!ok) return;
       const message = await changeStatus(request, "returned");
       if (message) setNotice(message);
       return;

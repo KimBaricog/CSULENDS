@@ -6,6 +6,7 @@ import LoanSteps from "./LoanSteps";
 import useCountdown from "../hooks/useCountdown";
 import { formatCountdown } from "../lib/chat";
 import "./style/requestcard.css";
+import { askConfirm } from "../lib/confirm";
 
 const STATUS = {
   pending: { text: "Waiting for reply", className: "reqcard-pill--pending" },
@@ -65,7 +66,7 @@ export default function RequestCard({
   const firstName = otherName.split(" ")[0];
 
   const change = async (newStatus, question) => {
-    if (question && !window.confirm(question)) return;
+    if (question && !(await askConfirm(question))) return;
     setBusy(true);
     setError("");
     const message = await onChangeStatus(request, newStatus);
@@ -118,20 +119,10 @@ export default function RequestCard({
               : `Meet ${otherName} at ${item.pickup_spot}. ${request.total_fee > 0 ? `Pay ₱${request.total_fee} in cash.` : ""}`}
           </p>
         )}
+      </div>
 
-        {(request.status === "accepted" || request.status === "returned") && onCheckin && (
-          <LoanSteps
-            request={request}
-            lending={lending}
-            receipt={receipt}
-            checkin={checkin}
-            otherFirstName={firstName}
-            onCheckin={(step) => onCheckin(request, step)}
-            onOpenCheck={(kind) => onOpenCheck(request, kind)}
-            onReport={(reason) => onReport(request, reason)}
-          />
-        )}
-
+      {/* Full card width, so steps and buttons are not squeezed beside the photo on phones. */}
+      <div className="reqcard-footer">
         {chat?.returned_at && <ChatCountdown closesAt={chat.closes_at} />}
 
         {error && <p className="reqcard-error" role="alert">{error}</p>}
@@ -155,7 +146,7 @@ export default function RequestCard({
               type="button"
               className="reqcard-btn reqcard-btn--plain"
               disabled={busy}
-              onClick={() => change("cancelled", "Cancel this request?")}
+              onClick={() => change("cancelled", { title: "Cancel this request?", message: "The owner will see that you cancelled.", confirmText: "Cancel request", cancelText: "Keep it", danger: true })}
             >
               Cancel request
             </button>
@@ -170,7 +161,7 @@ export default function RequestCard({
                 type="button"
                 className="reqcard-btn reqcard-btn--danger"
                 disabled={busy}
-                onClick={() => change("declined", "Decline this request?")}
+                onClick={() => change("declined", { title: "Decline this request?", message: "The borrower will be told, and the dates open up for others.", confirmText: "Decline", cancelText: "Keep it", danger: true })}
               >
                 Decline
               </button>
@@ -183,7 +174,7 @@ export default function RequestCard({
               type="button"
               className="reqcard-btn reqcard-btn--primary"
               disabled={busy}
-              onClick={() => change("returned", "Mark this item as returned?")}
+              onClick={() => change("returned", { title: "Mark this item as returned?", message: "Only do this once the item is back with you.", confirmText: "Mark returned" })}
             >
               {busy ? "Saving..." : "Mark as returned"}
             </button>
@@ -202,6 +193,19 @@ export default function RequestCard({
             )
           )}
         </div>
+
+        {(request.status === "accepted" || request.status === "returned") && onCheckin && (
+          <LoanSteps
+            request={request}
+            lending={lending}
+            receipt={receipt}
+            checkin={checkin}
+            otherFirstName={firstName}
+            onCheckin={(step) => onCheckin(request, step)}
+            onOpenCheck={(kind) => onOpenCheck(request, kind)}
+            onReport={(reason) => onReport(request, reason)}
+          />
+        )}
       </div>
     </article>
   );

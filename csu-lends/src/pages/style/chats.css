@@ -487,3 +487,12 @@
     animation: none;
   }
 }
+
+/* The Avatar sets its size inline; keep the smaller size on phones. */
+@media (max-width: 520px) {
+  .chats-row .chats-avatar {
+    width: 46px !important;
+    height: 46px !important;
+    font-size: 16px !important;
+  }
+}

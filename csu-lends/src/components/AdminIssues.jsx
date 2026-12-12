@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { timeAgo } from "../lib/timeAgo";
+import { askConfirm } from "../lib/confirm";
 
 const LEVEL_TEXT = { ok: "OK", warning: "Check", problem: "Fix" };
 
@@ -34,7 +35,8 @@ export default function AdminIssues({ checks, onErrorsChanged }) {
   }, [loadErrors]);
 
   const clearAll = async () => {
-    if (!window.confirm("Delete every entry in the error log?")) return;
+    const ok = await askConfirm({ title: "Clear the error log?", message: "Every entry will be deleted. This cannot be undone.", confirmText: "Clear log", danger: true });
+    if (!ok) return;
     const { error } = await supabase.from("error_logs").delete().gt("id", 0);
     if (error) {
       setLoadError("Could not clear the log.");

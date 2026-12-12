@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import StarRating from "./StarRating";
-import { initialOf } from "../lib/people";
+import Avatar from "./Avatar";
 import { timeAgo } from "../lib/timeAgo";
 
 // Ratings a student has received.
@@ -13,7 +13,7 @@ export default function ReviewList({ reviews, emptyText = "No ratings yet." }) {
         const name = review.reviewer?.full_name || "A classmate";
         return (
           <li key={review.id} className="review">
-            <span className="review-avatar" aria-hidden="true">{initialOf(name)}</span>
+            <Avatar url={review.reviewer?.avatar_url} name={name} size={38} className="review-avatar" />
             <div className="review-body">
               <div className="review-top">
                 {review.reviewer?.id ? (

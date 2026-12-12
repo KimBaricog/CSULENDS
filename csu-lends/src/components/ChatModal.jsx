@@ -5,6 +5,7 @@ import useCountdown from "../hooks/useCountdown";
 import { useAppData } from "../context/AppData";
 import { MAX_MESSAGE, formatCountdown, prepareChatImage } from "../lib/chat";
 import MessageBubble from "./MessageBubble";
+import Avatar from "./Avatar";
 import AgreementForm from "./AgreementForm";
 import ReportModal from "./ReportModal";
 import ReceiptModal from "./ReceiptModal";
@@ -26,6 +27,7 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
   const conversationId = chat.conversation_id;
   const lending = mode === "lending";
   const otherName = (lending ? request.borrower?.full_name : request.item?.owner?.full_name) || "your classmate";
+  const otherAvatar = lending ? request.borrower?.avatar_url : request.item?.owner?.avatar_url;
 
   const [messages, setMessages] = useState([]);
   const [agreements, setAgreements] = useState({});
@@ -235,9 +237,12 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
     <div className="chat-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <section className="chat" role="dialog" aria-modal="true" aria-labelledby="chat-title">
         <header className="chat-head">
-          <div>
-            <h2 id="chat-title">{otherName}</h2>
-            <p>{request.item?.name}</p>
+          <div className="chat-head-who">
+            <Avatar url={otherAvatar} name={otherName} size={40} />
+            <div className="chat-head-text">
+              <h2 id="chat-title">{otherName}</h2>
+              <p>{request.item?.name}</p>
+            </div>
           </div>
           <div className="chat-head-actions">
             {lending && request.status === "accepted" && !hasLiveAgreement && !ended && (

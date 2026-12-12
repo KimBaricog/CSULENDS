@@ -357,3 +357,73 @@
 .login-legal a {
   color: var(--primary-color, #2557e8);
 }
+
+/* ---------- Forgot / reset password and not-found pages ---------- */
+.auth-badge {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--tint-blue, #eaf0ff);
+  color: var(--primary-color, #3366ff);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.auth-badge--warn {
+  background: var(--warning-background, #fff6e0);
+  color: var(--warning-color, #b7791f);
+}
+
+.auth-tips {
+  margin: 0 0 22px;
+  padding-left: 18px;
+  color: var(--muted-font-color, #667385);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.auth-hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted-font-color, #667385);
+}
+
+/* A link that looks like the big Log in button. */
+.auth-linksubmit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
+.auth-secondary {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 10px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 12px;
+  background: var(--background-color, #ffffff);
+  color: var(--primary-font-color, #12202e);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-linkbtn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary-color, #3366ff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-linkbtn:hover {
+  text-decoration: underline;
+}

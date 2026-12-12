@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./style/loansteps.css";
+import { askConfirm } from "../lib/confirm";
 
 const RETURN_WAIT_DAYS = 3; // after this, the borrower can report an unconfirmed return
 
@@ -46,7 +47,7 @@ export default function LoanSteps({ request, lending, receipt, checkin, otherFir
   const pickedUp = Boolean(c.handed_over_at && c.received_at);
 
   const run = async (step, question) => {
-    if (question && !window.confirm(question)) return;
+    if (question && !(await askConfirm(question))) return;
     setBusy(true);
     setError("");
     const message = await onCheckin(step);
@@ -111,7 +112,7 @@ export default function LoanSteps({ request, lending, receipt, checkin, otherFir
                     type="button"
                     className="loansteps-btn"
                     disabled={busy}
-                    onClick={() => run("handed_over", "Confirm that you handed the item to the borrower?")}
+                    onClick={() => run("handed_over", { title: "Did you hand the item over?", message: "The borrower will be asked to confirm they received it.", confirmText: "Yes, handed over", cancelText: "Not yet" })}
                   >
                     I handed it over
                   </button>
@@ -142,7 +143,7 @@ export default function LoanSteps({ request, lending, receipt, checkin, otherFir
                     type="button"
                     className="loansteps-btn"
                     disabled={busy}
-                    onClick={() => run("returned", "Did you give the item back to the lender?")}
+                    onClick={() => run("returned", { title: "Did you give the item back?", message: "The lender will be asked to check it and confirm.", confirmText: "Yes, returned", cancelText: "Not yet" })}
                   >
                     I returned it
                   </button>

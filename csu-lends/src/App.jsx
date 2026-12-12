@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import "./App.css";
 import LandingPage from "./pages/LandingPage";
 import Login from "./pages/Login";
@@ -21,22 +21,16 @@ import SecuritySettings from "./pages/settings/SecuritySettings";
 import DeleteAccount from "./pages/settings/DeleteAccount";
 import HouseRules from "./pages/settings/HouseRules";
 import LegalPage from "./pages/LegalPage";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import NotFound from "./pages/NotFound";
+import RouteEffects from "./components/RouteEffects";
 import { COOKIES, PRIVACY, TERMS } from "./lib/legal";
-
-// Temporary page for routes you have not built yet.
-function ComingSoon({ title }) {
-  return (
-    <div style={{ padding: "80px 24px", textAlign: "center" }}>
-      <h1>{title}</h1>
-      <p>This page is coming soon.</p>
-      <Link to="/">Back to home</Link>
-    </div>
-  );
-}
 
 function App() {
   return (
     <BrowserRouter>
+      <RouteEffects />
       <Routes>
         <Route path="/settings" element={<Settings />} />
         <Route path="/settings/appearance" element={<AppearanceSettings />} />
@@ -57,10 +51,8 @@ function App() {
         <Route path="/landingpage" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route
-          path="/forgot-password"
-          element={<ComingSoon title="Forgot password" />}
-        />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         {/* Everything below needs a login. AppLayout adds the bottom bar, notifications, and chat counts. */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
@@ -76,7 +68,7 @@ function App() {
             <Route path="/chats" element={<Chats />} />
           </Route>
         </Route>
-        <Route path="*" element={<ComingSoon title="Page not found" />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

@@ -5,6 +5,7 @@ import useSession from "../hooks/useSession";
 import useCountdown from "../hooks/useCountdown";
 import AppHeader from "../components/AppHeader";
 import ChatModal from "../components/ChatModal";
+import Avatar from "../components/Avatar";
 import { ChatIcon } from "../components/HeaderIcons";
 import { formatCountdown } from "../lib/chat";
 import { useAppData } from "../context/AppData";
@@ -22,8 +23,8 @@ const FILTERS = [
 // Same columns Requests.jsx uses, so the select is known to work.
 const REQUEST_SELECT =
   "id, item_id, borrower_id, start_date, end_date, total_fee, status, message, created_at, " +
-  "item:items(name, photo_url, pickup_spot, fee_per_day, owner_id, owner:profiles!owner_id(full_name)), " +
-  "borrower:profiles!borrower_id(full_name, program)";
+  "item:items(name, photo_url, pickup_spot, fee_per_day, owner_id, owner:profiles!owner_id(full_name, avatar_url)), " +
+  "borrower:profiles!borrower_id(full_name, program, avatar_url)";
 
 function timeLabel(value) {
   const date = new Date(value);
@@ -128,6 +129,9 @@ export default function Chats() {
           (lending
             ? request.borrower?.full_name
             : request.item?.owner?.full_name) || "Your classmate",
+        otherAvatar: lending
+          ? request.borrower?.avatar_url
+          : request.item?.owner?.avatar_url,
         last: lastByConversation[chat.conversation_id] || null,
       };
     });
@@ -300,7 +304,7 @@ export default function Chats() {
         {!loading && visible.length > 0 && (
           <ul className="chats-list">
             {visible.map((row) => {
-              const { request, chat, mode, otherName, last } = row;
+              const { request, chat, mode, otherName, otherAvatar, last } = row;
               const unread = unreadOf(row);
               return (
                 <li key={request.id}>
@@ -312,9 +316,7 @@ export default function Chats() {
                     }
                     onClick={() => setOpen({ request, chat, mode })}
                   >
-                    <span className="chats-avatar" aria-hidden="true">
-                      {otherName.trim()[0]?.toUpperCase() || "?"}
-                    </span>
+                    <Avatar url={otherAvatar} name={otherName} size={52} className="chats-avatar" />
 
                     <span className="chats-body">
                       <span className="chats-top">

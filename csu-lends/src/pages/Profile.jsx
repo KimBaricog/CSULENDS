@@ -30,7 +30,7 @@ const TABS = [
 ];
 
 const REVIEW_COLUMNS =
-  "id, rating, comment, reviewee_role, item_name, created_at, reviewer:profiles!reviewer_id(id, full_name)";
+  "id, rating, comment, reviewee_role, item_name, created_at, reviewer:profiles!reviewer_id(id, full_name, avatar_url)";
 
 export default function Profile() {
   const { session } = useSession();

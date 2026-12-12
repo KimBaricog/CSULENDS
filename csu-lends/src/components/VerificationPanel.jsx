@@ -4,6 +4,7 @@ import { MAX_PHOTO_MB, PHOTO_TYPES } from "../lib/itemOptions";
 import { timeAgo } from "../lib/timeAgo";
 import VerifiedBadge from "./VerifiedBadge";
 import "./style/verification.css";
+import { askConfirm } from "../lib/confirm";
 
 const BUCKET = "verification-docs";
 const EXTENSIONS = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -105,7 +106,15 @@ export default function VerificationPanel({ userId, isVerified, onChanged }) {
   };
 
   const handleCancel = async () => {
-    if (!request || !window.confirm("Cancel this request and delete the photos you sent?")) return;
+    if (!request) return;
+    const ok = await askConfirm({
+      title: "Cancel your verification?",
+      message: "The photos you sent will be deleted. You can apply again any time.",
+      confirmText: "Cancel request",
+      cancelText: "Keep it",
+      danger: true,
+    });
+    if (!ok) return;
     setBusy(true);
     const paths = [request.id_path, request.schedule_path].filter(Boolean);
     if (paths.length) await supabase.storage.from(BUCKET).remove(paths);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { addAvatars } from "../lib/avatars";
 
 // Gives you { [studentId]: { full_name, program, member_since, email_verified,
 // items_shared, loans_as_lender, loans_as_borrower } } for the ids you pass in.
@@ -12,12 +13,14 @@ export default function useStudentSummaries(ids) {
     if (!key) return undefined;
     let active = true;
 
-    supabase.rpc("student_summaries", { uids: key.split(",") }).then(({ data, error }) => {
+    supabase.rpc("student_summaries", { uids: key.split(",") }).then(async ({ data: rows, error }) => {
       if (!active) return;
       if (error) {
         console.error("Could not load student details:", error);
         return;
       }
+      const data = await addAvatars(rows);
+      if (!active) return;
       setSummaries((current) => {
         const next = { ...current };
         (data || []).forEach((row) => {

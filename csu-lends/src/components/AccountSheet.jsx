@@ -5,6 +5,7 @@ import useSession from "../hooks/useSession";
 import useProfile from "../hooks/useProfile";
 import { useAppData } from "../context/AppData";
 import VerifiedBadge from "./VerifiedBadge";
+import Avatar from "./Avatar";
 import {
   ProfileIcon,
   RequestsIcon,
@@ -41,7 +42,6 @@ export default function AccountSheet({ open, onClose }) {
   const user = session?.user;
   const name =
     profile?.full_name || user?.user_metadata?.full_name || "Student";
-  const initial = name.trim()[0]?.toUpperCase() || "?";
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -63,9 +63,7 @@ export default function AccountSheet({ open, onClose }) {
         <span className="account-grabber" aria-hidden="true" />
 
         <div className="account-user">
-          <span className="account-avatar" aria-hidden="true">
-            {initial}
-          </span>
+          <Avatar url={profile?.avatar_url} name={name} size={52} className="account-avatar" />
           <div className="account-text">
             <div className="account-namerow">
               <strong>{name}</strong>

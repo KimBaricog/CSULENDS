@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
+import { addAvatars } from "../lib/avatars";
 import useSession from "../hooks/useSession";
 import AppHeader from "../components/AppHeader";
 import ProfileHeader from "../components/ProfileHeader";
@@ -17,7 +18,7 @@ const ITEM_COLUMNS =
   "photo_url, created_at, owner:profiles!owner_id(full_name)";
 
 const REVIEW_COLUMNS =
-  "id, rating, comment, reviewee_role, item_name, created_at, reviewer:profiles!reviewer_id(id, full_name)";
+  "id, rating, comment, reviewee_role, item_name, created_at, reviewer:profiles!reviewer_id(id, full_name, avatar_url)";
 
 // Another student's public profile: who they are, what they lend, and what people say.
 export default function StudentProfile() {
@@ -53,9 +54,10 @@ export default function StudentProfile() {
         .eq("reviewee_id", id)
         .order("created_at", { ascending: false })
         .limit(50),
-    ]).then(([summaryResult, itemsResult, reviewsResult]) => {
+    ]).then(async ([summaryResult, itemsResult, reviewsResult]) => {
+      const [withPicture] = await addAvatars(summaryResult.data || []);
       if (!active) return;
-      setSummary((summaryResult.data || [])[0] || null);
+      setSummary(withPicture || null);
       setItems(itemsResult.data || []);
       setReviews(reviewsResult.data || []);
       setLoading(false);
