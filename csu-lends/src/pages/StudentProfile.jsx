@@ -8,6 +8,8 @@ import ReviewList from "../components/ReviewList";
 import ItemCard from "../components/Itemcard";
 import ItemDetailModal from "../components/ItemDetailModal";
 import { ITEM_STATUS } from "../lib/itemOptions";
+import useItemLoans from "../hooks/useItemLoans";
+import { availabilityOf } from "../lib/availability";
 import "./style/profile.css";
 
 const ITEM_COLUMNS =
@@ -29,6 +31,7 @@ export default function StudentProfile() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedItem, setSelectedItem] = useState(null);
+  const itemLoans = useItemLoans(items.map((item) => item.id));
 
   useEffect(() => {
     if (!id || isSelf) return undefined;
@@ -42,6 +45,7 @@ export default function StudentProfile() {
         .select(ITEM_COLUMNS)
         .eq("owner_id", id)
         .eq("status", ITEM_STATUS.APPROVED)
+        .is("deleted_at", null)
         .order("created_at", { ascending: false }),
       supabase
         .from("reviews")
@@ -93,6 +97,7 @@ export default function StudentProfile() {
                     key={item.id}
                     item={item}
                     onSelect={setSelectedItem}
+                    availability={availabilityOf(itemLoans[String(item.id)])}
                   />
                 ))}
               </div>

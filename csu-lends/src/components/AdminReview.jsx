@@ -36,7 +36,13 @@ export default function AdminReview({ onChanged }) {
 
   const loadCounts = useCallback(async () => {
     const results = await Promise.all(
-      TABS.map((t) => supabase.from("items").select("id", { count: "exact", head: true }).eq("status", t.key))
+      TABS.map((t) =>
+        supabase
+          .from("items")
+          .select("id", { count: "exact", head: true })
+          .eq("status", t.key)
+          .is("deleted_at", null)
+      )
     );
     const next = {};
     TABS.forEach((t, index) => {
@@ -58,6 +64,7 @@ export default function AdminReview({ onChanged }) {
       .from("items")
       .select(ITEM_COLUMNS)
       .eq("status", tab)
+      .is("deleted_at", null)
       // Pending: oldest first, so nobody waits forever. The other tabs: newest first.
       .order("created_at", { ascending: tab === ITEM_STATUS.PENDING })
       .limit(PAGE_SIZE)

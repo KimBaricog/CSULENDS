@@ -220,6 +220,15 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
     return null;
   };
 
+  // The borrower confirms they reviewed the condition notes and photos.
+  const reviewCondition = async (agreement) => {
+    const { error } = await supabase.rpc("review_agreement_condition", { p_agreement: String(agreement.id) });
+    if (error) return explain(error, "Could not save. Please try again.");
+    await loadAgreements();
+    setNotice("Condition reviewed. You can now accept the agreement.");
+    return null;
+  };
+
   let lastDay = "";
 
   return (
@@ -278,6 +287,7 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
                   onRespond={respond}
                   onCancel={cancelAgreement}
                   onViewReceipt={setReceipt}
+                  onReviewCondition={reviewCondition}
                 />
               </div>
             );
@@ -346,8 +356,9 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
         <AgreementForm
           request={request}
           onClose={() => setShowAgreementForm(false)}
-          onSent={() => {
-            setShowAgreementForm(false);
+          onSent={(options) => {
+            // keepOpen: the agreement went out but its photos failed; the form shows why.
+            if (!options?.keepOpen) setShowAgreementForm(false);
             refreshAfterAgreement();
           }}
         />

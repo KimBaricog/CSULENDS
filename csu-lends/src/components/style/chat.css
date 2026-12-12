@@ -728,3 +728,163 @@
     font-size: 12px;
   }
 }
+
+/* ---------- Agreement: item condition and the borrower's review ---------- */
+.agr-condition {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1.5px solid var(--warning-border, #f3d9a0);
+  border-radius: 14px;
+  background: var(--warning-soft-background, #fff7e6);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.agr-condition.is-reviewed {
+  border-color: var(--success-border, #a9dfb6);
+  background: var(--success-background, #ddf4ea);
+}
+.agr-condition-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.agr-condition p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.agr-condition-none {
+  font-size: 12.5px;
+  color: var(--muted-font-color, #667385);
+}
+.agr-check {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success-color, #17825a);
+}
+.agr-check--wait {
+  color: var(--warning-color, #a8690f);
+}
+
+.agr-review {
+  flex: 1 1 100%;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-color, #eef1f5);
+}
+.agr-review p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.agr-review .agr-btn {
+  width: 100%;
+}
+.agr-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.agr-wait {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-font-color, #667385);
+}
+
+.sheet-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted-font-color, #667385);
+}
+
+/* Reason list in the loan report form */
+.sheet-reasons {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sheet-reasons legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.sheet-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.sheet-reason + .sheet-reason {
+  margin-top: 6px;
+}
+.sheet-reason:has(input:checked) {
+  border-color: var(--primary-color, #2557e8);
+  background: var(--tint-blue, #dce6ff);
+}
+.sheet-reason input {
+  margin-top: 3px;
+}
+.sheet-field .sheet-reason span,
+.sheet-field .loanphoto,
+.sheet-field .loanphoto span {
+  margin-bottom: 0;
+}
+.sheet-field .sheet-reason span {
+  display: inline;
+}
+.sheet-field .sheet-reason input {
+  flex: none;
+  width: auto;
+  padding: 0;
+}
+.sheet-field .loanphoto--add input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+
+/* In-person condition check (pickup and return) */
+.sheet-actions--stack {
+  flex-direction: column;
+}
+.sheet-actions--stack .sheet-btn {
+  flex: none;
+  width: 100%;
+}
+.sheet-btn--soft-danger {
+  background: var(--error-background, #feeceb);
+  color: var(--error-text-color, #b42318);
+}
+.sheet .agr-condition {
+  margin: 0 0 14px;
+}
+.agr-check--plain {
+  color: var(--muted-font-color, #667385);
+}
+.condcheck-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 12px;
+  background: var(--background-color, #ffffff);
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.condcheck-confirm input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+}

@@ -4,9 +4,15 @@ import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useProfile from "../hooks/useProfile";
 import useStudentSummaries from "../hooks/useStudentSummaries";
+import useItemLoans from "../hooks/useItemLoans";
 import TrustCard from "./TrustCard";
 import VerifyNotice from "./VerifyNotice";
 import { formatFee } from "../lib/itemOptions";
+import {
+  addDaysText,
+  availabilityOf,
+  formatShortDate,
+} from "../lib/availability";
 import "./style/itemdetailmodal.css";
 import { createPortal } from "react-dom";
 // Dates are plain "YYYY-MM-DD" text, in the student's own time zone.
@@ -73,6 +79,21 @@ export default function ItemDetailModal({ item, onClose }) {
 
   const summaries = useStudentSummaries([item.owner_id]);
   const lender = summaries[item.owner_id];
+
+  // Is it lent out right now, and which dates are already booked?
+  const itemLoans = useItemLoans([item.id]);
+  const loans = itemLoans[String(item.id)];
+  const availability = availabilityOf(loans, todayText);
+  const bookedLoans = (loans || []).filter((loan) => loan.end_date >= todayText);
+  const datesTouched = useRef(false);
+
+  // While it is borrowed, suggest the first free day as the pickup date.
+  const suggestedStart = availability.availableOn;
+  useEffect(() => {
+    if (!suggestedStart || datesTouched.current) return;
+    setStart(suggestedStart);
+    setEnd(addDaysText(suggestedStart, 1));
+  }, [suggestedStart]);
   const isOwner = item.owner_id === userId;
   const loanDays = Math.max(1, daysBetween(start, end));
   const total = item.fee_per_day * loanDays;
@@ -99,6 +120,7 @@ export default function ItemDetailModal({ item, onClose }) {
   }, []);
 
   const handleStartChange = (value) => {
+    datesTouched.current = true;
     setStart(value);
     if (value && end < value) setEnd(value);
   };
@@ -117,6 +139,13 @@ export default function ItemDetailModal({ item, onClose }) {
     if (loanDays > item.max_days)
       return setError(
         `This item can only be borrowed for up to ${item.max_days} days.`,
+      );
+    const clash = bookedLoans.find(
+      (loan) => start <= loan.end_date && end >= loan.start_date,
+    );
+    if (clash)
+      return setError(
+        `Someone already has it from ${formatShortDate(clash.start_date)} to ${formatShortDate(clash.end_date)}. Choose other dates.`,
       );
 
     setBusy(true);
@@ -213,6 +242,29 @@ export default function ItemDetailModal({ item, onClose }) {
 
           {item.description && (
             <p className="detail-description">{item.description}</p>
+          )}
+
+          {availability.borrowed && (
+            <div className="detail-availability" role="status">
+              <strong>Currently borrowed</strong>
+              <span>
+                {availability.overdue
+                  ? "It should be back soon. The borrower is late returning it."
+                  : `Available again on ${formatShortDate(availability.availableOn)}. You can still request it for later dates.`}
+              </span>
+            </div>
+          )}
+
+          {bookedLoans.length > 0 && !sent && (
+            <p className="detail-booked">
+              <span>Already booked:</span>{" "}
+              {bookedLoans
+                .map(
+                  (loan) =>
+                    `${formatShortDate(loan.start_date)} – ${formatShortDate(loan.end_date)}`,
+                )
+                .join(", ")}
+            </p>
           )}
 
           <TrustCard
@@ -318,7 +370,10 @@ export default function ItemDetailModal({ item, onClose }) {
                     type="date"
                     min={start || todayText}
                     value={end}
-                    onChange={(e) => setEnd(e.target.value)}
+                    onChange={(e) => {
+                      datesTouched.current = true;
+                      setEnd(e.target.value);
+                    }}
                   />
                 </label>
               </div>

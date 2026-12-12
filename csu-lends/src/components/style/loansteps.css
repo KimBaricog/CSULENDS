@@ -1,0 +1,177 @@
+.loansteps {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 14px;
+  background: var(--primary-background-color, #f6f8fa);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.loansteps ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loansteps-step {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.loansteps-step:last-child {
+  padding-bottom: 6px;
+}
+/* The line joining the dots */
+.loansteps-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 2px;
+  left: 11px;
+  border-left: 2px solid var(--border-color, #e3e8ee);
+}
+.loansteps-step.is-done:not(:last-child)::before {
+  border-color: var(--success-color, #17825a);
+}
+
+.loansteps-dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border-color, #d5dbe3);
+  border-radius: 50%;
+  background: var(--background-color, #ffffff);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-font-color, #667385);
+}
+.is-now .loansteps-dot {
+  border-color: var(--primary-color, #2557e8);
+  color: var(--primary-color, #2557e8);
+}
+.is-done .loansteps-dot {
+  border-color: var(--success-color, #17825a);
+  background: var(--success-color, #17825a);
+  color: #ffffff;
+}
+
+.loansteps-body {
+  min-width: 0;
+  flex: 1;
+}
+.loansteps-body > strong {
+  font-size: 14px;
+}
+.is-later .loansteps-body {
+  color: var(--muted-font-color, #667385);
+}
+.loansteps-body p {
+  margin: 2px 0 0;
+}
+
+.loansteps-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.loansteps-checks {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.loansteps-checks li {
+  color: var(--muted-font-color, #667385);
+}
+.loansteps-checks li::before {
+  content: "○ ";
+}
+.loansteps-checks li.is-on {
+  color: inherit;
+}
+.loansteps-checks li.is-on::before {
+  content: "✓ ";
+  color: var(--success-color, #17825a);
+  font-weight: 700;
+}
+.loansteps-checks span {
+  color: var(--muted-font-color, #667385);
+  font-size: 12px;
+}
+
+.loansteps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.loansteps-actions:empty {
+  display: none;
+}
+.loansteps-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--primary-color, #2557e8);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.loansteps-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.loansteps-link {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--error-text-color, #b42318);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.loansteps-step .loansteps-link {
+  color: var(--muted-font-color, #667385);
+}
+
+.loansteps-warn {
+  color: var(--warning-color, #a8690f);
+}
+.loansteps-error {
+  margin: 6px 0;
+  color: var(--error-text-color, #b42318);
+}
+
+.loansteps-btn:focus-visible,
+.loansteps-link:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
+.loansteps--done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.loansteps--done p {
+  margin: 0;
+}
+.loansteps--done .loansteps-link {
+  margin: 0;
+}

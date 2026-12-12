@@ -241,3 +241,34 @@
 .image-preview img {
   width: 95%;
 }
+
+/* ---------- Borrowed status (on the photo) ---------- */
+.itemcard-photo {
+  position: relative;
+}
+
+.itemcard-photo.is-borrowed img {
+  filter: grayscale(0.35) brightness(0.85);
+}
+
+.itemcard-status {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(17, 24, 39, 0.82);
+  color: #ffffff;
+  font-size: 11.5px;
+  line-height: 1.3;
+  pointer-events: none; /* the whole card stays clickable */
+}
+
+.itemcard-status strong {
+  font-size: 12px;
+  color: #fcd34d;
+}

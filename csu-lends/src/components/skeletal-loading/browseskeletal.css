@@ -7,7 +7,12 @@
   height: 40vh;
 }
 .placeholder {
-  background: linear-gradient(90deg, #e3e8ee 25%, #cccccc 50%, #e3e9ee 75%);
+  background: linear-gradient(
+    90deg,
+    var(--surface-color, #e3e8ee) 25%,
+    var(--border-color, #cccccc) 50%,
+    var(--surface-color, #e3e9ee) 75%
+  );
   background-size: 200% 100%;
   animation: sweep 1.2s linear infinite;
   border-radius: 10px;

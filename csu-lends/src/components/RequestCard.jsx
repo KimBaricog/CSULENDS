@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { formatFee } from "../lib/itemOptions";
 import TrustCard from "./TrustCard";
+import LoanSteps from "./LoanSteps";
 import useCountdown from "../hooks/useCountdown";
 import { formatCountdown } from "../lib/chat";
 import "./style/requestcard.css";
@@ -34,7 +35,23 @@ function ChatCountdown({ closesAt }) {
 
 // One request. mode is "borrowing" (I asked for someone's item) or "lending" (someone asked for mine).
 // onChangeStatus(request, newStatus) returns null on success, or an error message.
-export default function RequestCard({ request, mode, onChangeStatus, summary, myReview, onRate, chat, onOpenChat, receipt, onOpenReceipt }) {
+// checkin / onCheckin / onOpenCheck / onReport drive the safe-handover steps (see LoanSteps).
+export default function RequestCard({
+  request,
+  mode,
+  onChangeStatus,
+  summary,
+  myReview,
+  onRate,
+  chat,
+  onOpenChat,
+  receipt,
+  onOpenReceipt,
+  checkin,
+  onCheckin,
+  onOpenCheck,
+  onReport,
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -102,6 +119,19 @@ export default function RequestCard({ request, mode, onChangeStatus, summary, my
           </p>
         )}
 
+        {(request.status === "accepted" || request.status === "returned") && onCheckin && (
+          <LoanSteps
+            request={request}
+            lending={lending}
+            receipt={receipt}
+            checkin={checkin}
+            otherFirstName={firstName}
+            onCheckin={(step) => onCheckin(request, step)}
+            onOpenCheck={(kind) => onOpenCheck(request, kind)}
+            onReport={(reason) => onReport(request, reason)}
+          />
+        )}
+
         {chat?.returned_at && <ChatCountdown closesAt={chat.closes_at} />}
 
         {error && <p className="reqcard-error" role="alert">{error}</p>}
@@ -147,7 +177,8 @@ export default function RequestCard({ request, mode, onChangeStatus, summary, my
             </>
           )}
 
-          {lending && request.status === "accepted" && (
+          {/* Without the check-in steps (e.g. on another page), keep the plain button. */}
+          {lending && request.status === "accepted" && !onCheckin && (
             <button
               type="button"
               className="reqcard-btn reqcard-btn--primary"

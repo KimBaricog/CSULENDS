@@ -57,7 +57,7 @@
   box-sizing: border-box;
   margin-bottom: 6px;
   padding: 13px 18px;
-  border: 1px solid #f3d9a0;
+  border: 1px solid var(--warning-border, #f3d9a0);
   border-radius: 16px;
   background: var(--warning-background, #fcefd0);
   color: var(--warning-color, #a8690f);
@@ -69,7 +69,7 @@
 }
 
 .adminoverview-alert--verify {
-  border-color: #b8c9fa;
+  border-color: var(--primary-border, #b8c9fa);
   background: var(--tint-blue, #dce6ff);
   color: var(--primary-color, #2557e8);
 }
@@ -127,7 +127,7 @@
 }
 
 .adminstat--warn {
-  border-color: #f3d9a0;
+  border-color: var(--warning-border, #f3d9a0);
   background: var(--warning-background, #fcefd0);
 }
 
@@ -360,7 +360,7 @@
 }
 
 .admincheck--warning {
-  border-color: #f3d9a0;
+  border-color: var(--warning-border, #f3d9a0);
 }
 
 .admincheck--warning .admincheck-pill {
@@ -369,7 +369,7 @@
 }
 
 .admincheck--problem {
-  border-color: #f7c1bc;
+  border-color: var(--error-border, #f7c1bc);
   background: var(--error-background, #feeceb);
 }
 

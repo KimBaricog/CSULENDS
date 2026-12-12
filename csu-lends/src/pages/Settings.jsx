@@ -1,141 +1,65 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useProfile from "../hooks/useProfile";
-import AppHeader from "../components/AppHeader";
-import { MAX_FEE } from "../lib/itemOptions";
-import "./style/settings.css";
-import PushToggle from "../components/PushToggle";
+import Avatar from "../components/Avatar";
+import VerifiedBadge from "../components/VerifiedBadge";
+import {
+  SettingsGroup,
+  SettingsRow,
+  SettingsShell,
+} from "../components/settings/SettingsUI";
+import { getThemePref } from "../lib/theme";
+import { downloadMyData } from "../lib/account";
+import { CONTACT_EMAIL } from "../lib/policies";
+import {
+  APP_VERSION,
+  BUILD_DATE,
+  problemReportLink,
+  shareApp,
+} from "../lib/appInfo";
 
-const UPDATED = "December 3, 2026";
-const CONTACT_EMAIL = "kimbaricog4@gmail.com"; // change this
+const THEME_LABELS = { system: "System", light: "Light", dark: "Dark" };
 
-const POLICIES = [
-  {
-    id: "eligibility",
-    title: "Who can use CSULends",
-    points: [
-      "CSULends is for students of Caraga State University.",
-      "Anyone can browse items. You need an account to request or lend.",
-      "Only verified students can borrow or lend. Verify your account in Profile, under Verification.",
-      "Give accurate information. Fake or shared accounts may be removed.",
-    ],
-  },
-  {
-    id: "lending",
-    title: "Lending rules",
-    points: [
-      "Every item is checked by an admin before it appears on Browse.",
-      "Only lend items that belong to you or that you are allowed to lend.",
-      "Use a clear, honest photo and description, and pick the right condition.",
-      "You choose the pickup spot and the longest loan. You can accept or decline any request.",
-      "Mark the item as returned in Requests once you get it back.",
-    ],
-  },
-  {
-    id: "borrowing",
-    title: "Borrowing rules",
-    points: [
-      "Send a request with your pickup and return dates. The owner confirms first.",
-      "Return the item on time, in the condition you received it.",
-      "You are responsible for the item while you have it, including loss or damage.",
-      "Cancel a request as soon as your plans change so others can borrow it.",
-    ],
-  },
-  {
-    id: "fees",
-    title: "Fees and payment",
-    points: [
-      `Lenders may charge a small fee per day, up to ₱${MAX_FEE} a day, or lend for free.`,
-      "Fees are paid in cash at pickup. CSULends does not process payments.",
-      "Never send money online or share bank or e-wallet details in chat.",
-      "Report anyone who asks for payment outside of cash at pickup.",
-    ],
-  },
-  {
-    id: "prohibited",
-    title: "Prohibited items and conduct",
-    points: [
-      "No weapons, drugs, alcohol, vapes, adult material, or anything illegal or unsafe.",
-      "No stolen, counterfeit, or school-restricted items, and no items that are not yours to lend.",
-      "No harassment, hate, threats, scams, spam, or impersonation.",
-      "Do not post other people's personal information or photos without permission.",
-    ],
-  },
-  {
-    id: "chat",
-    title: "Chats and messages",
-    points: [
-      "A chat opens when a lender accepts a request, so you can arrange the pickup.",
-      "Chats are temporary. They are deleted 24 hours after the item is returned. Save any photos you need before then.",
-      "Your agreement receipt is kept after the chat is deleted.",
-      "Send photos only, no videos. Keep messages respectful and about the loan.",
-      "You can report a message. Admins may review reported messages.",
-    ],
-  },
-  {
-    id: "ratings",
-    title: "Ratings and reviews",
-    points: [
-      "After an item is returned, the borrower and the lender can rate each other.",
-      "Be honest and fair. Do not post abusive, false, or personal content in reviews.",
-      "Admins may remove reviews that break these rules.",
-    ],
-  },
-  {
-    id: "privacy",
-    title: "Privacy and your data",
-    points: [
-      "We collect what the app needs to work: your name, email, program, profile details, listings, requests, messages, ratings, and verification information.",
-      "Other students can see your name, program, ratings, verified badge, and your approved listings. They cannot see your email.",
-      "Verification information is used only to confirm that you are a CSU student and is visible only to admins.",
-      "Chat messages and photos are deleted after the chat closes. We do not sell your data.",
-      `To ask about or delete your data, contact ${CONTACT_EMAIL}.`,
-    ],
-  },
-  {
-    id: "safety",
-    title: "Safety tips",
-    points: [
-      "Meet at the pickup spot listed on the item, during the day, and in a public place on campus.",
-      "Check the item together at pickup and at return.",
-      "If something feels wrong, do not go ahead. Report it.",
-    ],
-  },
-  {
-    id: "enforcement",
-    title: "Reports and enforcement",
-    points: [
-      "Admins can approve, reject, or remove listings, and review reports.",
-      "Breaking these rules can lead to a warning, removal of content, loss of verification, or account suspension.",
-      "If you think a decision was a mistake, contact us and we will take another look.",
-    ],
-  },
-  {
-    id: "liability",
-    title: "Responsibility and disclaimer",
-    points: [
-      "CSULends only helps students find and arrange loans with each other. We are not a party to any loan.",
-      "Lenders and borrowers are responsible for their own items, agreements, and meetups.",
-      "We do not guarantee the condition of items or the behavior of users, and we are not liable for loss, damage, or disputes between students.",
-      "The app is provided as is and may change or be unavailable at times.",
-    ],
-  },
-  {
-    id: "changes",
-    title: "Changes to these policies",
-    points: [
-      "We may update these policies. The date at the top shows the latest update.",
-      "Using CSULends after a change means you accept the updated policies.",
-    ],
-  },
-];
-
+// The Settings home: grouped rows that open the detail pages.
 export default function Settings() {
   const navigate = useNavigate();
   const { session } = useSession();
   const { profile } = useProfile();
   const user = session?.user;
+
+  const [downloading, setDownloading] = useState(false);
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(""), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const name =
+    profile?.full_name || user?.user_metadata?.full_name || "Student";
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      await downloadMyData(user);
+      setToast("Your data was downloaded.");
+    } catch {
+      setToast("Could not prepare your data. Please try again.");
+    }
+    setDownloading(false);
+  };
+
+  const handleShare = async () => {
+    try {
+      const result = await shareApp();
+      if (result === "copied") setToast("Link copied. Paste it to a classmate.");
+    } catch {
+      setToast("Could not share the link.");
+    }
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -143,121 +67,181 @@ export default function Settings() {
   };
 
   return (
-    <div className="settings-page">
-      <AppHeader showSearch={false} />
-
-      <main className="settings-main">
-        <h1>Settings</h1>
-        <p className="settings-sub">
-          Your account and the rules that keep CSULends safe and fair.
-        </p>
-        {user && <PushToggle />}
-        {user && (
-          <section className="settings-card" aria-labelledby="account-title">
-            <h2 id="account-title">Account</h2>
-            <dl className="settings-account">
-              <div>
-                <dt>Name</dt>
-                <dd>
-                  {profile?.full_name ||
-                    user.user_metadata?.full_name ||
-                    "Student"}
-                </dd>
+    <SettingsShell title="Settings">
+      {user ? (
+        <SettingsGroup>
+          <Link to="/profile" className="st-profile">
+            <Avatar url={profile?.avatar_url} name={name} size={56} />
+            <div className="st-profile-text">
+              <div className="st-profile-name">
+                <span>{name}</span>
+                {profile?.is_verified && <VerifiedBadge size="sm" />}
               </div>
-              <div>
-                <dt>Email</dt>
-                <dd>{user.email}</dd>
+              <div className="st-profile-sub">
+                {[user.email, profile?.program].filter(Boolean).join(" · ")}
               </div>
-              <div>
-                <dt>Status</dt>
-                <dd>
-                  {profile?.is_verified ? (
-                    <span className="settings-pill settings-pill--ok">
-                      Verified
-                    </span>
-                  ) : (
-                    <span className="settings-pill">Not verified</span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="settings-actions">
-              <Link
-                to="/profile"
-                className="settings-btn settings-btn--primary"
-              >
-                Edit profile
-              </Link>
-              {profile && !profile.is_verified && (
-                <Link
-                  to="/profile?tab=verify"
-                  className="settings-btn settings-btn--outline"
-                >
-                  Get verified
-                </Link>
-              )}
-              <button
-                type="button"
-                className="settings-btn settings-btn--outline"
-                onClick={handleLogout}
-              >
-                Log out
-              </button>
+              <div className="st-profile-sub">Profile, photo and bio</div>
             </div>
-          </section>
+            <svg className="st-chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M9 6l6 6-6 6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </Link>
+        </SettingsGroup>
+      ) : (
+        <SettingsGroup footer="Log in to lend, borrow and manage your account.">
+          <SettingsRow
+            icon="login"
+            tone="blue"
+            label="Log in or sign up"
+            to="/login"
+          />
+        </SettingsGroup>
+      )}
+
+      {user && (
+        <SettingsGroup title="Account">
+          <SettingsRow
+            icon="badge"
+            tone="blue"
+            label="Verification"
+            value={profile?.is_verified ? "Verified" : "Not verified"}
+            to={profile?.is_verified ? "/profile" : "/profile?tab=verify"}
+          />
+          <SettingsRow
+            icon="lock"
+            tone="gray"
+            label="Sign-in and security"
+            to="/settings/security"
+          />
+        </SettingsGroup>
+      )}
+
+      <SettingsGroup title="Preferences">
+        <SettingsRow
+          icon="moon"
+          tone="ink"
+          label="Appearance"
+          value={THEME_LABELS[getThemePref()]}
+          to="/settings/appearance"
+        />
+        {user && (
+          <SettingsRow
+            icon="bell"
+            tone="red"
+            label="Notifications"
+            to="/settings/notifications"
+          />
         )}
+      </SettingsGroup>
 
-        <section aria-labelledby="policies-title">
-          <div className="settings-policies-head">
-            <h2 id="policies-title">Policies</h2>
-            <span>Last updated {UPDATED}</span>
-          </div>
+      {user && (
+        <SettingsGroup
+          title="Privacy and data"
+          footer="Your download includes your profile, listings, requests, receipts, ratings and notifications."
+        >
+          <SettingsRow
+            icon="download"
+            tone="green"
+            label="Download your data"
+            value={downloading ? "Preparing..." : null}
+            onClick={handleDownload}
+            disabled={downloading}
+          />
+          <SettingsRow
+            icon="trash"
+            tone="red"
+            label="Delete account"
+            to="/settings/delete-account"
+          />
+        </SettingsGroup>
+      )}
 
-          <nav className="settings-jump" aria-label="Jump to a policy">
-            {POLICIES.map((p) => (
-              <a key={p.id} href={`#${p.id}`}>
-                {p.title}
-              </a>
-            ))}
-          </nav>
+      <SettingsGroup title="Help and support">
+        <SettingsRow
+          icon="book"
+          tone="orange"
+          label="House rules and safety"
+          to="/settings/rules"
+        />
+        <SettingsRow
+          icon="help"
+          tone="teal"
+          label="Questions and answers"
+          href="/landingpage#faq"
+        />
+        <SettingsRow
+          icon="bug"
+          tone="purple"
+          label="Report a problem"
+          href={problemReportLink()}
+        />
+        <SettingsRow
+          icon="mail"
+          tone="blue"
+          label="Contact us"
+          href={`mailto:${CONTACT_EMAIL}`}
+        />
+        <SettingsRow
+          icon="share"
+          tone="green"
+          label="Invite classmates"
+          onClick={handleShare}
+        />
+      </SettingsGroup>
 
-          <div className="settings-list">
-            {POLICIES.map((p, index) => (
-              <details
-                key={p.id}
-                id={p.id}
-                className="settings-policy"
-                open={index === 0}
-              >
-                <summary>
-                  <span>{p.title}</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M6 9l6 6 6-6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </summary>
-                <ul>
-                  {p.points.map((point) => (
-                    <li key={point}>{point}</li>
-                  ))}
-                </ul>
-              </details>
-            ))}
-          </div>
-        </section>
+      <SettingsGroup title="Legal">
+        <SettingsRow
+          icon="doc"
+          tone="gray"
+          label="Terms and Conditions"
+          to="/terms"
+        />
+        <SettingsRow
+          icon="shield"
+          tone="gray"
+          label="Privacy Policy"
+          to="/privacy"
+        />
+        <SettingsRow
+          icon="cookie"
+          tone="gray"
+          label="Cookie Policy"
+          to="/cookies"
+        />
+      </SettingsGroup>
 
-        <p className="settings-contact">
-          Questions about these policies? Email{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-        </p>
-      </main>
-    </div>
+      <SettingsGroup
+        title="About"
+        footer="CSULends · Students lending to students at Caraga State University."
+      >
+        <SettingsRow
+          icon="info"
+          tone="gray"
+          label="Version"
+          value={`${APP_VERSION} (${BUILD_DATE})`}
+        />
+      </SettingsGroup>
+
+      {user && (
+        <SettingsGroup>
+          <SettingsRow label="Log out" danger center onClick={handleLogout} />
+        </SettingsGroup>
+      )}
+
+      <p
+        className={`st-toast ${toast ? "is-on" : ""}`}
+        role="status"
+        aria-live="polite"
+      >
+        {toast}
+      </p>
+    </SettingsShell>
   );
 }

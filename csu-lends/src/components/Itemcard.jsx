@@ -1,10 +1,17 @@
 import { Link } from "react-router-dom";
 import { formatFee } from "../lib/itemOptions";
+import { availabilityLabel } from "../lib/availability";
 import VerifiedBadge from "./VerifiedBadge";
 import Avatar from "./Avatar";
 import "./style/Itemcard.css";
 
-export default function ItemCard({ item, onSelect, lenderSummary }) {
+export default function ItemCard({
+  item,
+  onSelect,
+  lenderSummary,
+  availability,
+}) {
+  const borrowed = Boolean(availability?.borrowed);
   const free = item.fee_per_day === 0;
 
   const lenderName = item.owner?.full_name || "A classmate";
@@ -21,8 +28,14 @@ export default function ItemCard({ item, onSelect, lenderSummary }) {
         onClick={() => onSelect && onSelect(item)}
       />
 
-      <div className="itemcard-photo">
+      <div className={`itemcard-photo ${borrowed ? "is-borrowed" : ""}`}>
         <img src={item.photo_url} alt={item.name} loading="lazy" />
+        {borrowed && (
+          <span className="itemcard-status">
+            <strong>Borrowed</strong>
+            <span>{availabilityLabel(availability)}</span>
+          </span>
+        )}
       </div>
 
       <div className="itemcard-body">

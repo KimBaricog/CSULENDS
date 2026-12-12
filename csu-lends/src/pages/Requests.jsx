@@ -8,6 +8,8 @@ import RequestCard from "../components/RequestCard";
 import RatingModal from "../components/RatingModal";
 import ChatModal from "../components/ChatModal";
 import ReceiptModal from "../components/ReceiptModal";
+import ConditionCheckModal from "../components/ConditionCheckModal";
+import LoanReportModal from "../components/LoanReportModal";
 import { useAppData } from "../context/AppData";
 import "./style/requests.css";
 
@@ -44,7 +46,8 @@ export default function Requests() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const { chats, refreshChats } = useAppData();
+  const { chats, refreshChats, notifications } = useAppData();
+  const latestNotificationId = notifications[0]?.id;
 
   useEffect(() => {
     if (!userId) {
@@ -171,6 +174,108 @@ export default function Requests() {
   useEffect(() => {
     loadReceipts();
   }, [loadReceipts]);
+
+  // ---------- Safe handover: check-ins, in-person checks, problem reports ----------
+  const [checkins, setCheckins] = useState({});
+  const [checkFor, setCheckFor] = useState(null); // { request, kind: "pickup" | "return" }
+  const [reportFor, setReportFor] = useState(null); // { request, reason, intro, afterReport }
+
+  const loadCheckins = useCallback(async () => {
+    if (!agreedIds) return;
+    const { data } = await supabase
+      .from("loan_checkins")
+      .select("*")
+      .in("request_id", agreedIds.split(",").map(Number));
+    const map = {};
+    (data || []).forEach((row) => {
+      map[row.request_id] = row;
+    });
+    setCheckins((current) => ({ ...current, ...map }));
+  }, [agreedIds]);
+
+  // Reload when a new notification arrives: the other student may have just checked in.
+  useEffect(() => {
+    loadCheckins();
+    loadReceipts();
+  }, [loadCheckins, loadReceipts, latestNotificationId]);
+
+  // Returns null on success, or a message for the card / popup.
+  const checkin = async (request, step) => {
+    const { data, error: rpcError } = await supabase.rpc("loan_checkin", {
+      p_request: request.id,
+      p_step: step,
+    });
+    if (rpcError) {
+      return rpcError.code === "P0001"
+        ? rpcError.message
+        : "Could not save. Please try again.";
+    }
+    setCheckins((current) => ({ ...current, [request.id]: data }));
+    const messages = {
+      handed_over: "Handover saved. The borrower will check the item.",
+      received: "Pickup confirmed. Enjoy, and return it on time.",
+      returned: "Saved. The lender will check the item and confirm.",
+    };
+    if (messages[step]) setNotice(messages[step]);
+    return null;
+  };
+
+  const openCheck = async (request, kind) => {
+    const pickedUp = checkins[request.id]?.received_at;
+    // The loan never happened (no-show): nothing to compare, just close it.
+    if (kind === "return" && !pickedUp) {
+      if (
+        !window.confirm(
+          "Close this loan? Use this only if the item never left your hands. Report a problem if the borrower did not show up.",
+        )
+      )
+        return;
+      const message = await changeStatus(request, "returned");
+      if (message) setNotice(message);
+      return;
+    }
+    setCheckFor({ request, kind });
+  };
+
+  const report = (request, reason, extra = {}) =>
+    setReportFor({ request, reason, ...extra });
+
+  // In-person check: pickup (borrower) or return (lender).
+  const confirmCheck = async () => {
+    const { request, kind } = checkFor;
+    if (kind === "pickup") {
+      const message = await checkin(request, "received");
+      if (!message) setCheckFor(null);
+      return message;
+    }
+    const message = (await checkin(request, "return_ok")) || (await changeStatus(request, "returned"));
+    if (!message) {
+      setCheckFor(null);
+      setNotice("Return confirmed. Thanks for lending!");
+    }
+    return message;
+  };
+
+  const problemCheck = async () => {
+    const { request, kind } = checkFor;
+    setCheckFor(null);
+    if (kind === "pickup") {
+      report(request, "condition_mismatch", {
+        intro:
+          "Do not take the item if it does not match the agreement. Tell us what is different. The loan stays open until you sort it out with the lender or an admin.",
+      });
+    } else {
+      report(request, "damaged", {
+        intro:
+          "Describe what is damaged or missing and add photos. The return is saved with your report, and an admin will contact you both.",
+        afterReport: async () => {
+          const message = await checkin(request, "return_problem");
+          if (!message) await changeStatus(request, "returned");
+        },
+      });
+    }
+    return null;
+  };
 
   // Ratings I have already given for finished loans, and the rating popup.
   const [myReviews, setMyReviews] = useState({});
@@ -362,6 +467,10 @@ export default function Requests() {
                 onOpenChat={setChatFor}
                 receipt={receipts[request.id]}
                 onOpenReceipt={setReceiptFor}
+                checkin={checkins[request.id]}
+                onCheckin={checkin}
+                onOpenCheck={openCheck}
+                onReport={report}
               />
             ))}
           </div>
@@ -387,8 +496,42 @@ export default function Requests() {
         />
       )}
 
+      {checkFor && (
+        <ConditionCheckModal
+          agreement={receipts[checkFor.request.id]}
+          title={checkFor.kind === "pickup" ? "Check the item before you take it" : "Check the returned item"}
+          intro={
+            checkFor.kind === "pickup"
+              ? "Look at the item in person and compare it with what the lender wrote and photographed. Confirm only if it matches."
+              : "Compare the item with how it was when you lent it. Confirm only if it came back the same."
+          }
+          confirmLabel={checkFor.kind === "pickup" ? "It matches. I received it" : "Same condition. Confirm return"}
+          problemLabel={checkFor.kind === "pickup" ? "It does not match" : "It is damaged or something is missing"}
+          onConfirm={confirmCheck}
+          onProblem={problemCheck}
+          onClose={() => setCheckFor(null)}
+        />
+      )}
+
+      {reportFor && (
+        <LoanReportModal
+          request={reportFor.request}
+          role={tab === "lending" ? "lender" : "borrower"}
+          defaultReason={reportFor.reason}
+          intro={reportFor.intro}
+          onClose={() => setReportFor(null)}
+          onDone={async () => {
+            const after = reportFor.afterReport;
+            setReportFor(null);
+            if (after) await after();
+            setNotice("Report sent. An admin will review it and contact you.");
+          }}
+        />
+      )}
+
       {receiptFor && (
         <ReceiptModal
+          checkin={checkins[receiptFor.request_id]}
           agreement={receiptFor}
           onClose={() => setReceiptFor(null)}
         />

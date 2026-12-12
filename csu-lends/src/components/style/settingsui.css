@@ -1,0 +1,395 @@
+/* Settings, laid out like a phone's settings app. */
+
+.st-page {
+  min-height: 100vh;
+  background: var(--primary-background-color, #f6f8fa);
+  font-family: var(--font-family, Poppins, system-ui, sans-serif);
+  color: var(--primary-font-color, #12202e);
+}
+
+.st-main {
+  box-sizing: border-box;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 110px;
+}
+
+.st-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 8px -6px;
+  padding: 4px 8px 4px 2px;
+  border-radius: 10px;
+  color: var(--primary-color, #2557e8);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.st-back svg {
+  width: 22px;
+  height: 22px;
+}
+.st-back:hover {
+  background: var(--surface-color, #eef1f5);
+}
+
+.st-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+}
+.st-subtitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted-font-color, #667385);
+}
+
+/* ---------- Groups ---------- */
+.st-group {
+  margin-top: 28px;
+}
+.st-group-title {
+  margin: 0 0 8px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-font-color, #667385);
+}
+.st-group-card {
+  overflow: hidden;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 16px;
+  background: var(--background-color, #ffffff);
+}
+.st-group-footer {
+  margin: 8px 16px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted-font-color, #667385);
+}
+
+/* ---------- Rows ---------- */
+.st-row {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  position: relative;
+}
+
+/* Divider that starts after the icon, like on phones. */
+.st-row + .st-row::before,
+.st-row + .st-block::before,
+.st-block + .st-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 56px;
+  border-top: 1px solid var(--border-color, #e3e8ee);
+}
+.st-group-card > .st-row:not(:has(.st-icon)) + .st-row::before {
+  left: 14px;
+}
+
+.st-row--action {
+  cursor: pointer;
+}
+.st-row--action:hover {
+  background: var(--surface-color, #eef1f5);
+}
+.st-row--action:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: -3px;
+}
+.st-row:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.st-row--danger {
+  color: var(--error-color, #d92d20);
+}
+.st-row--center {
+  justify-content: center;
+}
+.st-row--center .st-row-text {
+  flex: none;
+  font-weight: 600;
+}
+
+.st-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.st-row-label {
+  overflow-wrap: anywhere;
+}
+.st-row-description {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted-font-color, #667385);
+}
+.st-row-value {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--muted-font-color, #667385);
+}
+
+.st-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--dashed-border-color, #b9c4d2);
+}
+
+/* ---------- Icon tiles ---------- */
+.st-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #ffffff;
+}
+.st-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.st-icon--blue {
+  background: #2557e8;
+}
+.st-icon--green {
+  background: #2f9e5b;
+}
+.st-icon--orange {
+  background: #f08c1a;
+}
+.st-icon--red {
+  background: #e5484d;
+}
+.st-icon--purple {
+  background: #8e4ec6;
+}
+.st-icon--teal {
+  background: #1597a6;
+}
+.st-icon--gray {
+  background: #7a8799;
+}
+.st-icon--ink {
+  background: #34475e;
+}
+
+/* ---------- Profile row at the top ---------- */
+.st-profile {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.st-profile:hover {
+  background: var(--surface-color, #eef1f5);
+}
+.st-profile:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: -3px;
+}
+.st-profile-text {
+  flex: 1;
+  min-width: 0;
+}
+.st-profile-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.st-profile-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-profile-sub {
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--muted-font-color, #667385);
+}
+
+/* ---------- Free content inside a group (forms, notes) ---------- */
+.st-block {
+  position: relative;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.st-block p {
+  margin: 0;
+}
+.st-block p + p,
+.st-block ul + p {
+  margin-top: 10px;
+}
+.st-block ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.st-block li + li {
+  margin-top: 4px;
+}
+
+.st-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.st-field:first-child {
+  margin-top: 0;
+}
+.st-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color, #d5dbe3);
+  border-radius: 12px;
+  background: var(--primary-background-color, #f6f8fa);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+}
+.st-field input:focus {
+  outline: none;
+  border-color: var(--primary-color, #2557e8);
+  box-shadow: 0 0 0 4px rgba(37, 87, 232, 0.14);
+}
+
+.st-btn {
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary-color, #2557e8);
+  color: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.st-btn--danger {
+  background: var(--error-color, #d92d20);
+}
+.st-btn--full {
+  width: 100%;
+}
+.st-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.st-btn:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
+.st-message {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.st-message--ok {
+  background: var(--success-background, #ddf4ea);
+  color: var(--success-color, #17825a);
+}
+.st-message--error {
+  background: var(--error-background, #feeceb);
+  color: var(--error-text-color, #b42318);
+}
+.st-message--warn {
+  background: var(--warning-background, #fcefd0);
+  color: var(--warning-color, #a8690f);
+}
+
+/* Toast at the bottom of the screen */
+.st-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  z-index: 50;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #12202e;
+  color: #ffffff;
+  font-size: 14px;
+  box-shadow: 0 12px 30px rgba(18, 32, 46, 0.3);
+  transform: translate(-50%, 20px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.st-toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (max-width: 600px) {
+  .st-main {
+    padding: 16px 12px 110px;
+  }
+  .st-title {
+    font-size: 26px;
+  }
+}
+
+/* ---------- Pieces from other components ---------- */
+.st-block .theme-picker {
+  margin: 0;
+}
+.st-rules {
+  margin-top: 24px;
+}
+.st-group-footer a {
+  color: var(--primary-color, #2557e8);
+}
+/* The push switch already draws its own card. */
+.st-group > .pushtoggle {
+  border-radius: 16px;
+}

@@ -19,7 +19,7 @@
   padding: 28px 56px 72px;
 }
 .browse-subtitle {
-  color: #667385;
+  color: var(--muted-font-color, #667385);
 }
 .browse-sidebar {
   align-self: start;
@@ -142,7 +142,7 @@
 .browse-state--error {
   margin: 0 0 18px;
   padding: 16px;
-  border: 1px solid #f7c1bc;
+  border: 1px solid var(--error-border, #f7c1bc);
   border-radius: 16px;
   background: var(--error-background, #feeceb);
   color: var(--error-text-color, #b42318);

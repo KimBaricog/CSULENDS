@@ -7,6 +7,7 @@ import AdminUsers from "../components/AdminUsers";
 import AdminIssues from "../components/AdminIssues";
 import AdminVerifications from "../components/AdminVerifications";
 import AdminReports from "../components/AdminReports";
+import AdminLoanReports from "../components/AdminLoanReports";
 import { sweepChatMedia } from "../lib/chatCleanup";
 import { buildChecks, countIssues } from "../lib/adminChecks";
 import "./style/adminpanel.css";
@@ -19,6 +20,7 @@ const SECTIONS = [
   { key: "review", label: "Review" },
   { key: "verify", label: "Verify" },
   { key: "reports", label: "Reports" },
+  { key: "loans", label: "Loans" },
   { key: "users", label: "Users" },
   { key: "issues", label: "Issues" },
 ];
@@ -31,6 +33,7 @@ export default function AdminPanel() {
   const [updatedAt, setUpdatedAt] = useState(null);
   const [verifyPending, setVerifyPending] = useState(0);
   const [reportsOpen, setReportsOpen] = useState(0);
+  const [loanReportsOpen, setLoanReportsOpen] = useState(0);
 
   const loadStats = useCallback(async () => {
     const { data, error: rpcError } = await supabase.rpc("admin_dashboard");
@@ -58,6 +61,12 @@ export default function AdminPanel() {
       .select("id", { count: "exact", head: true })
       .eq("status", "open");
     setReportsOpen(reportCount ?? 0);
+    // Open loan problem reports (0 if safe_handover.sql has not been run yet).
+    const { count: loanReportCount } = await supabase
+      .from("loan_reports")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open");
+    setLoanReportsOpen(loanReportCount ?? 0);
     setLoading(false);
   }, []);
 
@@ -84,6 +93,7 @@ export default function AdminPanel() {
     if (key === "review" && stats.items.pending > 0) return { value: stats.items.pending, tone: "" };
     if (key === "verify" && verifyPending > 0) return { value: verifyPending, tone: "" };
     if (key === "reports" && reportsOpen > 0) return { value: reportsOpen, tone: "warn" };
+    if (key === "loans" && loanReportsOpen > 0) return { value: loanReportsOpen, tone: "warn" };
     if (key === "issues" && issueCount > 0) return { value: issueCount, tone: hasProblem ? "problem" : "warn" };
     return null;
   };
@@ -148,6 +158,7 @@ export default function AdminPanel() {
         {section === "review" && <AdminReview onChanged={loadStats} />}
         {section === "verify" && <AdminVerifications onChanged={loadStats} />}
         {section === "reports" && <AdminReports onChanged={loadStats} />}
+        {section === "loans" && <AdminLoanReports onChanged={loadStats} />}
         {section === "users" && <AdminUsers />}
         {section === "issues" && (stats ? <AdminIssues checks={checks} onErrorsChanged={loadStats} /> : !error && <p className="admin-state">Loading...</p>)}
       </main>

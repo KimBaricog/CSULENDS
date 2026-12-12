@@ -341,15 +341,15 @@
   margin: 0 0 6px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #fff7e6;
-  color: #7a4b00;
+  background: var(--warning-soft-background, #fff7e6);
+  color: var(--warning-soft-color, #7a4b00);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .app-header-verify:hover {
-  background: #ffefc9;
+  background: var(--warning-soft-background, #ffefc9);
 }
 
 .app-header-item {
@@ -380,11 +380,11 @@
 
 .app-header-item--danger,
 .app-header-item--danger .app-header-icon {
-  color: #b42318;
+  color: var(--error-text-color, #b42318);
 }
 
 .app-header-item--danger:hover {
-  background: #fdecea;
+  background: var(--error-background, #fdecea);
 }
 
 .app-header-sep {

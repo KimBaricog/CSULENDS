@@ -194,6 +194,11 @@ export default function Login() {
               </Link>
             </p>
             <p className="login-lock">Only for verified CSU students</p>
+            <p className="login-legal">
+              By continuing, you agree to the{" "}
+              <Link to="/terms">Terms and Conditions</Link> and confirm you have
+              read the <Link to="/privacy">Privacy Policy</Link>.
+            </p>
           </form>
         </section>
 

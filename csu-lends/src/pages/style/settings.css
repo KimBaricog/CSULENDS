@@ -59,13 +59,13 @@
   display: inline-block;
   padding: 2px 10px;
   border-radius: 999px;
-  background: #fff3d6;
-  color: #7a4b00;
+  background: var(--warning-soft-background, #fff3d6);
+  color: var(--warning-soft-color, #7a4b00);
   font-size: 12.5px;
 }
 .settings-pill--ok {
-  background: #dff6e4;
-  color: #14612a;
+  background: var(--success-background, #dff6e4);
+  color: var(--success-color, #14612a);
 }
 
 .settings-actions {
@@ -221,4 +221,38 @@
   .settings-jump {
     display: none;
   } /* the accordion is short enough on phones */
+}
+
+/* ---------- Legal links ---------- */
+.settings-links {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.settings-links li + li {
+  border-top: 1px solid var(--border-color, #e3e8ee);
+}
+.settings-links a {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.settings-links a:hover span {
+  text-decoration: underline;
+}
+.settings-links a:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+.settings-links svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted-font-color, #667385);
 }

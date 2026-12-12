@@ -180,7 +180,7 @@
   gap: 10px;
   margin-bottom: 18px;
   padding: 12px 15px;
-  border: 1px solid #f7c1bc;
+  border: 1px solid var(--error-border, #f7c1bc);
   border-radius: 13px;
   background: var(--error-background, #feeceb);
   color: var(--error-text-color, #b42318);
@@ -333,9 +333,9 @@
   gap: 12px;
   width: 100%;
   padding: 12px 16px;
-  background: white;
-  color: #222;
-  border: 1px solid #ddd;
+  background: var(--background-color, white);
+  color: var(--primary-font-color, #222);
+  border: 1px solid var(--border-color, #ddd);
   border-radius: 8px;
   font-size: 15px;
   font-weight: 500;
@@ -344,5 +344,16 @@
 }
 
 .google-login-button:hover {
-  background: #f7f7f7;
+  background: var(--surface-color, #f7f7f7);
+}
+
+.login-legal {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-font-color, #667385);
+}
+.login-legal a {
+  color: var(--primary-color, #2557e8);
 }

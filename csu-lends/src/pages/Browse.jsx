@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useStudentSummaries from "../hooks/useStudentSummaries";
+import useItemLoans from "../hooks/useItemLoans";
+import { availabilityOf } from "../lib/availability";
 import AppHeader from "../components/AppHeader";
 import AccountSheet from "../components/AccountSheet";
 import BrowseFilters from "../components/BrowseFilters";
@@ -92,6 +94,7 @@ export default function Browse() {
   const lenderSummaries = useStudentSummaries(
     items.map((item) => item.owner_id),
   );
+  const itemLoans = useItemLoans(items.map((item) => item.id));
 
   const displayName =
     session?.user?.user_metadata?.full_name || session?.user?.email || "";
@@ -110,7 +113,8 @@ export default function Browse() {
       let query = supabase
         .from("items")
         .select(ITEM_COLUMNS, { count: "exact" })
-        .eq("status", ITEM_STATUS.APPROVED);
+        .eq("status", ITEM_STATUS.APPROVED)
+        .is("deleted_at", null);
       query = applySearch(query, debouncedSearch);
       query = applyFilters(query, filters);
       query = applySort(query, sort);
@@ -184,7 +188,8 @@ export default function Browse() {
       supabase
         .from("items")
         .select("category")
-        .eq("status", ITEM_STATUS.APPROVED),
+        .eq("status", ITEM_STATUS.APPROVED)
+        .is("deleted_at", null),
       debouncedSearch,
     )
       .limit(COUNT_LIMIT)
@@ -369,6 +374,7 @@ export default function Browse() {
                 item={item}
                 onSelect={setSelectedItem}
                 lenderSummary={lenderSummaries[item.owner_id]}
+                availability={availabilityOf(itemLoans[String(item.id)])}
               />
             ))}
           </div>

@@ -106,10 +106,10 @@
   gap: 10px;
   margin-bottom: 16px;
   padding: 12px 14px;
-  border: 1px solid #f5c56b;
+  border: 1px solid var(--warning-border, #f5c56b);
   border-radius: 14px;
-  background: #fff7e6;
-  color: #5c3b00;
+  background: var(--warning-soft-background, #fff7e6);
+  color: var(--warning-soft-color, #5c3b00);
   font-size: 14px;
   font-weight: 500;
 }
@@ -172,8 +172,8 @@
 }
 
 .reqp-filters button.is-on {
-  border-color: #12202e;
-  background: #12202e;
+  border-color: var(--ink-color, #12202e);
+  background: var(--ink-color, #12202e);
   color: #fff;
 }
 
@@ -249,9 +249,9 @@
 }
 .reqp-state--error {
   border-style: solid;
-  border-color: #f2b8b5;
-  background: #fdecea;
-  color: #b42318;
+  border-color: var(--error-border, #f2b8b5);
+  background: var(--error-background, #fdecea);
+  color: var(--error-text-color, #b42318);
 }
 
 .reqp-action {
@@ -286,7 +286,7 @@
   margin: 0;
   padding: 12px 20px;
   border-radius: 14px;
-  background: #12202e;
+  background: var(--ink-color, #12202e);
   color: #fff;
   font-size: 14px;
   font-weight: 500;

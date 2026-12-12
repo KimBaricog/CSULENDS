@@ -173,3 +173,10 @@
     display: none;
   }
 }
+
+.receipt-photos {
+  padding: 10px 0;
+  border-bottom: 1px solid #eef1f5;
+  font-size: 13px;
+  color: #667385;
+}

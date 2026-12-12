@@ -22,10 +22,10 @@
   color: var(--muted-font-color, #667385);
 }
 .pushtoggle-note {
-  color: #8a5500 !important;
+  color: var(--warning-soft-color, #8a5500) !important;
 }
 .pushtoggle-error {
-  color: #b42318 !important;
+  color: var(--error-text-color, #b42318) !important;
 }
 
 .pushtoggle-switch {

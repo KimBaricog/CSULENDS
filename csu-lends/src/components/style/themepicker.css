@@ -1,0 +1,66 @@
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.theme-picker-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.theme-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 8px;
+  border: 1.5px solid var(--border-color, #e3e8ee);
+  border-radius: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.theme-option:hover {
+  background: var(--surface-color, #eef1f5);
+}
+
+.theme-option.is-on {
+  border-color: var(--primary-color, #2557e8);
+  background: var(--tint-blue, #dce6ff);
+}
+
+/* The real radio button stays for keyboards and screen readers. */
+.theme-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.theme-option:has(input:focus-visible) {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
+.theme-option svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+}
+
+.theme-option strong {
+  font-size: 14px;
+}
+
+.theme-option span {
+  font-size: 12px;
+  color: var(--muted-font-color, #667385);
+}

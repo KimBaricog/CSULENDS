@@ -190,28 +190,28 @@
 }
 
 .notifpage-icon--lime {
-  background: #eef7c3;
-  color: #4c5e00;
+  background: var(--lime-background, #eef7c3);
+  color: var(--lime-color, #4c5e00);
 }
 .notifpage-icon--blue {
-  background: #e3ecff;
-  color: #2557e8;
+  background: var(--tint-blue, #e3ecff);
+  color: var(--primary-color, #2557e8);
 }
 .notifpage-icon--violet {
-  background: #efe6ff;
-  color: #6a3fc8;
+  background: var(--purple-background, #efe6ff);
+  color: var(--purple-color, #6a3fc8);
 }
 .notifpage-icon--amber {
-  background: #fff1d1;
-  color: #8a5500;
+  background: var(--warning-soft-background, #fff1d1);
+  color: var(--warning-soft-color, #8a5500);
 }
 .notifpage-icon--green {
-  background: #dff6e4;
-  color: #14612a;
+  background: var(--success-background, #dff6e4);
+  color: var(--success-color, #14612a);
 }
 .notifpage-icon--gray {
-  background: #eef1f5;
-  color: #667385;
+  background: var(--surface-color, #eef1f5);
+  color: var(--muted-font-color, #667385);
 }
 
 .notifpage-text {

@@ -16,6 +16,9 @@ export default function Footer() {
         <a href="#house-rules">House rules</a>
         <a href="#faq">FAQ</a>
         <Link to="/login">Log in</Link>
+        <Link to="/terms">Terms</Link>
+        <Link to="/privacy">Privacy</Link>
+        <Link to="/cookies">Cookies</Link>
       </nav>
 
       <small>© {new Date().getFullYear()} CSULends</small>

@@ -299,8 +299,15 @@ export default function Signup() {
                   onChange={(e) => setAgreed(e.target.checked)}
                 />
                 <span>
-                  I agree to the house rules: meet on campus, return on time,
-                  and pay fees in cash at pickup.
+                  I agree to the{" "}
+                  <Link to="/terms" target="_blank">
+                    Terms and Conditions
+                  </Link>{" "}
+                  and have read the{" "}
+                  <Link to="/privacy" target="_blank">
+                    Privacy Policy
+                  </Link>
+                  .
                 </span>
               </label>
               {errors.agreed && (
@@ -364,6 +371,11 @@ export default function Signup() {
               </Link>
             </p>
             <p className="login-lock">Only for verified CSU students</p>
+            <p className="login-legal">
+              By continuing, you agree to the{" "}
+              <Link to="/terms">Terms and Conditions</Link> and confirm you have
+              read the <Link to="/privacy">Privacy Policy</Link>.
+            </p>
           </div>
         </section>
 

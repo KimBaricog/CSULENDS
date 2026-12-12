@@ -26,18 +26,18 @@
 }
 
 .verify-card--done {
-  border-color: #b8c9fa;
+  border-color: var(--primary-border, #b8c9fa);
   background: var(--tint-blue, #dce6ff);
 }
 
 .verify-card--wait {
-  border-color: #f3d9a0;
+  border-color: var(--warning-border, #f3d9a0);
   background: var(--warning-background, #fcefd0);
 }
 
 .verify-card--rejected {
   margin-bottom: 14px;
-  border-color: #f7c1bc;
+  border-color: var(--error-border, #f7c1bc);
   background: var(--error-background, #feeceb);
   color: var(--error-text-color, #b42318);
 }

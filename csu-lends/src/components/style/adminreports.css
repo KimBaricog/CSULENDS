@@ -211,3 +211,57 @@
     font-size: 16px; /* stops iPhones from zooming in when the field is tapped */
   }
 }
+
+/* ---------- Loan reports ---------- */
+.adminloan-facts {
+  margin: 0;
+  font-size: 13.5px;
+}
+.adminloan-facts > div {
+  display: flex;
+  gap: 12px;
+  padding: 5px 0;
+  border-top: 1px solid var(--border-color, #e3e8ee);
+}
+.adminloan-facts dt {
+  flex: none;
+  width: 90px;
+  color: var(--muted-font-color, #667385);
+}
+.adminloan-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.adminloan-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+.adminloan-timeline li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  color: var(--muted-font-color, #667385);
+}
+.adminloan-timeline li::before {
+  content: "○";
+  flex: none;
+}
+.adminloan-timeline li.is-on {
+  color: inherit;
+}
+.adminloan-timeline li.is-on::before {
+  content: "✓";
+  color: var(--success-color, #17825a);
+  font-weight: 700;
+}
+.adminloan-timeline li span {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--muted-font-color, #667385);
+  white-space: nowrap;
+}

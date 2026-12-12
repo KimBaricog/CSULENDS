@@ -1,0 +1,61 @@
+/* Dark theme.
+   Every stylesheet writes colors as var(--name, light-value). Light mode defines
+   no variables, so it keeps those light values exactly as before. Dark mode
+   only has to define the variables below. When you add a color to a
+   stylesheet, write it as var(--name, #light) so it follows the theme. */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Page, cards and surfaces */
+  --primary-background-color: #0d131a;
+  --background-color: #151d27;
+  --surface-color: #1f2935;
+  --toggle-background-color: #2a3542;
+  --border-color: #2a3542;
+  --dashed-border-color: #3d4a5b;
+
+  /* Text */
+  --primary-font-color: #e7ecf2;
+  --muted-font-color: #9aa7b6;
+
+  /* Brand. The lime accent stays the same; it reads well on dark. */
+  --primary-color: #5b86f7;
+  --primary-border: #2f4680;
+  --tint-blue: #1b2a48;
+  --on-primary-color: #ffffff;
+  --ink-color: #34475e; /* selected chips and dark panels */
+
+  /* Status colors */
+  --error-color: #f97066;
+  --error-text-color: #fda29b;
+  --error-background: #3a1614;
+  --error-border: #6b2420;
+
+  --success-color: #4cc38a;
+  --success-background: #12301f;
+  --success-border: #23573a;
+
+  --warning-color: #f0b44c;
+  --warning-background: #3a2a0d;
+  --warning-soft-background: #33260c;
+  --warning-soft-color: #f3c674;
+  --warning-border: #6b4d16;
+
+  --lime-background: #2a3310;
+  --lime-color: #cde46a;
+  --purple-background: #2a1f45;
+  --purple-color: #b9a0f5;
+
+  --star-off-color: #3d4a5b;
+}
+
+/* Areas outside the pages (overscroll, short pages) */
+:root[data-theme="dark"] body {
+  background: var(--primary-background-color);
+  color: var(--primary-font-color);
+}
+
+:root[data-theme="dark"] * {
+  scrollbar-color: #3d4a5b transparent;
+}

@@ -94,6 +94,7 @@ export default function Profile() {
       .from("items")
       .select("id", { count: "exact", head: true })
       .eq("owner_id", userId)
+      .is("deleted_at", null)
       .then(({ count, error }) => {
         if (active && !error) setListingCount(count ?? 0);
       });

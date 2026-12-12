@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { formatDay } from "../lib/chat";
+import LoanPhotos from "./LoanPhotos";
 import "./style/receipt.css";
 
 const formatStamp = (value) =>
@@ -9,7 +10,8 @@ const formatStamp = (value) =>
     : "";
 
 // The receipt that proves the agreement. It stays available after the chat is deleted.
-export default function ReceiptModal({ agreement, onClose }) {
+// checkin (optional): the loan's pickup and return check-ins.
+export default function ReceiptModal({ agreement, checkin, onClose }) {
   useEffect(() => {
     const handleKey = (e) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", handleKey);
@@ -51,8 +53,36 @@ export default function ReceiptModal({ agreement, onClose }) {
           {agreement.condition_notes && <div><dt>Condition noted</dt><dd>{agreement.condition_notes}</dd></div>}
           {agreement.damage_terms && <div><dt>If damaged or lost</dt><dd>{agreement.damage_terms}</dd></div>}
           <div><dt>Proposed by lender</dt><dd>{formatStamp(agreement.proposed_at)}</dd></div>
+          {agreement.condition_reviewed_at && (
+            <div><dt>Condition reviewed by borrower</dt><dd>{formatStamp(agreement.condition_reviewed_at)}</dd></div>
+          )}
           <div><dt>Accepted by borrower</dt><dd>{formatStamp(agreement.responded_at)}</dd></div>
+          {checkin?.handed_over_at && (
+            <div><dt>Handed over (lender)</dt><dd>{formatStamp(checkin.handed_over_at)}</dd></div>
+          )}
+          {checkin?.received_at && (
+            <div><dt>Checked and received (borrower)</dt><dd>{formatStamp(checkin.received_at)}</dd></div>
+          )}
+          {checkin?.returned_claimed_at && (
+            <div><dt>Returned (borrower)</dt><dd>{formatStamp(checkin.returned_claimed_at)}</dd></div>
+          )}
+          {checkin?.return_checked_at && (
+            <div>
+              <dt>Return checked (lender)</dt>
+              <dd>
+                {formatStamp(checkin.return_checked_at)}
+                {checkin.return_condition_ok ? ", same condition" : ", problem reported"}
+              </dd>
+            </div>
+          )}
         </dl>
+
+        {agreement.condition_photos?.length > 0 && (
+          <div className="receipt-photos">
+            <span>Condition photos</span>
+            <LoanPhotos paths={agreement.condition_photos} label="Condition photo" />
+          </div>
+        )}
 
         <p className="receipt-fingerprint">
           Verification code <strong>{fingerprint}</strong>

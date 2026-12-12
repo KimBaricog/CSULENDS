@@ -2,7 +2,7 @@ import AgreementCard from "./AgreementCard";
 import ChatImage from "./ChatImage";
 
 // One item in the chat: a message, a photo, a notice from the system, or an agreement.
-export default function MessageBubble({ message, mine, agreement, mode, onReport, onRespond, onCancel, onViewReceipt }) {
+export default function MessageBubble({ message, mine, agreement, mode, onReport, onRespond, onCancel, onViewReceipt, onReviewCondition }) {
   if (message.kind === "system") {
     return <div className="msg-system" role="note">{message.body}</div>;
   }
@@ -16,6 +16,7 @@ export default function MessageBubble({ message, mine, agreement, mode, onReport
           onRespond={onRespond}
           onCancel={onCancel}
           onViewReceipt={onViewReceipt}
+          onReviewCondition={onReviewCondition}
         />
       </div>
     );

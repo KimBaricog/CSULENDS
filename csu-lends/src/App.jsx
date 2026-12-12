@@ -15,6 +15,13 @@ import AdminRoute from "./components/AdminRoute";
 import AppLayout from "./components/AppLayout";
 import Chats from "./pages/Chats";
 import Settings from "./pages/Settings";
+import AppearanceSettings from "./pages/settings/AppearanceSettings";
+import NotificationSettings from "./pages/settings/NotificationSettings";
+import SecuritySettings from "./pages/settings/SecuritySettings";
+import DeleteAccount from "./pages/settings/DeleteAccount";
+import HouseRules from "./pages/settings/HouseRules";
+import LegalPage from "./pages/LegalPage";
+import { COOKIES, PRIVACY, TERMS } from "./lib/legal";
 
 // Temporary page for routes you have not built yet.
 function ComingSoon({ title }) {
@@ -31,7 +38,21 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/settings" element={<Settings />} />;
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/settings/appearance" element={<AppearanceSettings />} />
+        <Route path="/settings/rules" element={<HouseRules />} />
+        {/* Public so it can still show "deleted" after signing the student out. */}
+        <Route path="/settings/delete-account" element={<DeleteAccount />} />
+        <Route element={<ProtectedRoute />}>
+          <Route
+            path="/settings/notifications"
+            element={<NotificationSettings />}
+          />
+          <Route path="/settings/security" element={<SecuritySettings />} />
+        </Route>
+        <Route path="/terms" element={<LegalPage doc={TERMS} />} />
+        <Route path="/privacy" element={<LegalPage doc={PRIVACY} />} />
+        <Route path="/cookies" element={<LegalPage doc={COOKIES} />} />
         <Route path="/" element={<Browse />} />
         <Route path="/landingpage" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
