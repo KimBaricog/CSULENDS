@@ -43,6 +43,15 @@ export default function EditProfileForm({ userId, summary, onSaved }) {
       .select("id");
     setBusy(false);
 
+    // The database refuses a name another student already uses (see unique_names.sql).
+    if (error && (error.hint === "name_taken" || /already used by another student/i.test(error.message || ""))) {
+      setErrors((prev) => ({
+        ...prev,
+        fullName: "Another student already uses this name. Add your middle initial or a second name.",
+      }));
+      return;
+    }
+
     if (error || !data || data.length === 0) {
       console.error("Could not save profile:", error);
       setFormError("We could not save your profile. Please try again.");

@@ -52,6 +52,20 @@ export default function Signup() {
 
     const cleanEmail = email.trim().toLowerCase();
     setLoading(true);
+
+    // Names must be unique. If the check itself fails (e.g. unique_names.sql not run yet), carry on.
+    const { data: taken, error: nameError } = await supabase.rpc("name_is_taken", {
+      p_name: fullName.trim(),
+    });
+    if (!nameError && taken) {
+      setLoading(false);
+      setErrors((prev) => ({
+        ...prev,
+        fullName: "Another student already uses this name. Add your middle initial or a second name.",
+      }));
+      return;
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
