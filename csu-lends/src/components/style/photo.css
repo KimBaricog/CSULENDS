@@ -1,0 +1,30 @@
+/* components/Photo.jsx: a shimmer behind the photo until it has loaded. */
+.photo {
+  background: linear-gradient(
+    100deg,
+    var(--surface-color, #eef1f5) 30%,
+    var(--border-color, #e3e8ee) 50%,
+    var(--surface-color, #eef1f5) 70%
+  );
+  background-size: 200% 100%;
+  animation: photo-shine 1.3s linear infinite;
+  color: transparent; /* hide the alt text while loading */
+}
+
+.photo.is-loaded {
+  animation: photo-in 0.3s ease-out;
+  background: none;
+  color: inherit;
+}
+
+@keyframes photo-shine {
+  to { background-position: -200% 0; }
+}
+
+@keyframes photo-in {
+  from { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo, .photo.is-loaded { animation: none; }
+}

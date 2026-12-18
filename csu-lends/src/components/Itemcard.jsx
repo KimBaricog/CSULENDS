@@ -4,12 +4,14 @@ import { availabilityLabel } from "../lib/availability";
 import VerifiedBadge from "./VerifiedBadge";
 import Avatar from "./Avatar";
 import "./style/Itemcard.css";
+import Photo from "./Photo";
 
 export default function ItemCard({
   item,
   onSelect,
   lenderSummary,
   availability,
+  eager = false,
 }) {
   const borrowed = Boolean(availability?.borrowed);
   const free = item.fee_per_day === 0;
@@ -29,7 +31,7 @@ export default function ItemCard({
       />
 
       <div className={`itemcard-photo ${borrowed ? "is-borrowed" : ""}`}>
-        <img src={item.photo_url} alt={item.name} loading="lazy" />
+        <Photo src={item.photo_url} alt={item.name} eager={eager} />
         {borrowed && (
           <span className="itemcard-status">
             <strong>Borrowed</strong>

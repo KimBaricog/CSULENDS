@@ -45,6 +45,7 @@ export default function Profile() {
 
   const [summary, setSummary] = useState(null);
   const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
   const [listingCount, setListingCount] = useState(null);
   const [loadError, setLoadError] = useState("");
 
@@ -88,7 +89,9 @@ export default function Profile() {
       .order("created_at", { ascending: false })
       .limit(50)
       .then(({ data, error }) => {
-        if (active && !error) setReviews(data || []);
+        if (!active) return;
+        if (!error) setReviews(data || []);
+        setReviewsLoading(false);
       });
     supabase
       .from("items")
@@ -327,6 +330,7 @@ export default function Profile() {
               <div className="pf-card">
                 <ReviewList
                   reviews={reviews}
+                  loading={reviewsLoading}
                   emptyText="No one has rated you yet. Ratings appear after your first completed loan."
                 />
               </div>

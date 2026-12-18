@@ -3,6 +3,8 @@ import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import AdminItemCard from "./AdminItemCard";
 import { ITEM_STATUS } from "../lib/itemOptions";
+import Reveal from "./Reveal";
+import { SkeletonRows } from "./Skeleton";
 
 const PAGE_SIZE = 50;
 
@@ -135,15 +137,15 @@ export default function AdminReview({ onChanged }) {
 
       <p className="admin-notice" role="status" aria-live="polite">{notice}</p>
 
-      {loading && <p className="admin-state">Loading...</p>}
+      {loading && <SkeletonRows count={4} lines={3} />}
       {loadError && <p className="admin-state admin-state--error" role="alert">{loadError}</p>}
       {!loading && !loadError && items.length === 0 && <p className="admin-state">{EMPTY_TEXT[tab]}</p>}
 
-      <div className="admin-list">
+      <Reveal className="admin-list" step={10} resetKey={tab} noun="more items">
         {items.map((item) => (
           <AdminItemCard key={item.id} item={item} onApprove={handleApprove} onReject={handleReject} />
         ))}
-      </div>
+      </Reveal>
 
       {!loading && counts[tab] > PAGE_SIZE && (
         <p className="admin-state">Showing the first {PAGE_SIZE} items. Review these to see more.</p>

@@ -15,6 +15,7 @@ import BrowseSkeletal from "../components/skeletal-loading/BrowseSkeletal";
 import "./style/browse.css";
 import NotificationBell from "../components/NotificationBell";
 import { useAppData } from "../context/AppData";
+import { SkeletonItemCards, SkeletonItemGrid } from "../components/Skeleton";
 
 const PAGE_SIZE = 12; // items fetched per request
 const COUNT_LIMIT = 1000; // max rows scanned for the category counts
@@ -367,16 +368,22 @@ export default function Browse() {
             </div>
           )}
 
+          {loading && items.length === 0 && !error && (
+            <SkeletonItemGrid count={8} className="browse-grid" />
+          )}
+
           <div className="browse-grid">
-            {items.map((item) => (
+            {items.map((item, index) => (
               <ItemCard
                 key={item.id}
+                eager={index < 4}
                 item={item}
                 onSelect={setSelectedItem}
                 lenderSummary={lenderSummaries[item.owner_id]}
                 availability={availabilityOf(itemLoans[String(item.id)])}
               />
             ))}
+            {loadingMore && <SkeletonItemCards count={4} />}
           </div>
 
           {/* Scrolling near this marker loads the next page. */}

@@ -10,6 +10,7 @@ import { ChatIcon } from "../components/HeaderIcons";
 import { formatCountdown } from "../lib/chat";
 import { useAppData } from "../context/AppData";
 import "./style/chats.css";
+import Reveal from "../components/Reveal";
 
 const POLL_MS = 10000;
 
@@ -312,7 +313,7 @@ export default function Chats() {
         )}
 
         {!loading && visible.length > 0 && (
-          <ul className="chats-list">
+          <Reveal as="ul" className="chats-list" step={15} resetKey={`${filter}-${search}`} noun="more chats">
             {visible.map((row) => {
               const { request, chat, mode, otherName, otherAvatar, last } = row;
               const unread = unreadOf(row);
@@ -364,7 +365,7 @@ export default function Chats() {
                 </li>
               );
             })}
-          </ul>
+          </Reveal>
         )}
       </main>
 

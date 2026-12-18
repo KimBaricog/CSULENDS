@@ -5,6 +5,7 @@ import useSession from "../hooks/useSession";
 // Notifications and unread chats, shared by the header bell, the bottom bar, and the Requests page.
 const EMPTY = {
   notifications: [],
+  notificationsLoaded: true,
   unreadNotifications: 0,
   chats: {},
   unreadChats: 0,
@@ -23,6 +24,7 @@ export function AppDataProvider({ children }) {
   const { session } = useSession();
   const userId = session?.user?.id;
   const [notifications, setNotifications] = useState([]);
+  const [notificationsLoaded, setNotificationsLoaded] = useState(false);
   const [chats, setChats] = useState({});
 
   const refreshNotifications = useCallback(async () => {
@@ -35,6 +37,7 @@ export function AppDataProvider({ children }) {
       .order("created_at", { ascending: false })
       .limit(40);
     if (!error) setNotifications(data || []);
+    setNotificationsLoaded(true);
   }, [userId]);
 
   // Chats I am in that are still open, keyed by request id.
@@ -105,6 +108,7 @@ export function AppDataProvider({ children }) {
   const value = useMemo(
     () => ({
       notifications,
+      notificationsLoaded,
       unreadNotifications: notifications.filter((n) => !n.read_at).length,
       chats,
       unreadChats: Object.values(chats).reduce((total, chat) => total + (chat.unread || 0), 0),
@@ -113,7 +117,7 @@ export function AppDataProvider({ children }) {
       refreshNotifications,
       refreshChats,
     }),
-    [notifications, chats, markRead, markAllRead, refreshNotifications, refreshChats]
+    [notifications, notificationsLoaded, chats, markRead, markAllRead, refreshNotifications, refreshChats]
   );
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;

@@ -13,6 +13,8 @@ import LoanReportModal from "../components/LoanReportModal";
 import { useAppData } from "../context/AppData";
 import "./style/requests.css";
 import { askConfirm } from "../lib/confirm";
+import Reveal from "../components/Reveal";
+import { SkeletonRows } from "../components/Skeleton";
 
 const TABS = [
   { key: "borrowing", label: "Borrowing", hint: "Things you asked to borrow" },
@@ -400,11 +402,7 @@ export default function Requests() {
         )}
 
         {loading && (
-          <div className="reqp-list" aria-busy="true" aria-label="Loading">
-            {[0, 1, 2].map((n) => (
-              <div key={n} className="reqp-skeleton" />
-            ))}
-          </div>
+          <SkeletonRows count={3} square lines={3} />
         )}
 
         {error && (
@@ -456,7 +454,7 @@ export default function Requests() {
         )}
 
         {!loading && (
-          <div className="reqp-list">
+          <Reveal className="reqp-list" step={8} resetKey={`${tab}-${filter}`} noun="more requests">
             {visible.map((request) => (
               <RequestCard
                 key={request.id}
@@ -476,7 +474,7 @@ export default function Requests() {
                 onReport={report}
               />
             ))}
-          </div>
+          </Reveal>
         )}
       </main>
 

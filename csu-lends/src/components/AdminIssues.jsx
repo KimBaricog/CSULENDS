@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { timeAgo } from "../lib/timeAgo";
 import { askConfirm } from "../lib/confirm";
+import Reveal from "./Reveal";
+import { SkeletonRows } from "./Skeleton";
+import PhotoOptimizer from "./PhotoOptimizer";
 
 const LEVEL_TEXT = { ok: "OK", warning: "Check", problem: "Fix" };
 
@@ -62,6 +65,8 @@ export default function AdminIssues({ checks, onErrorsChanged }) {
         ))}
       </ul>
 
+      <PhotoOptimizer />
+
       <div className="adminerrors-head">
         <h2 className="adminsection-title">Error log</h2>
         <div>
@@ -73,11 +78,11 @@ export default function AdminIssues({ checks, onErrorsChanged }) {
         Errors that happen in students' browsers are reported here automatically. Entries older than 30 days are deleted.
       </p>
 
-      {loading && <p className="admin-state">Loading...</p>}
+      {loading && <SkeletonRows count={4} avatar={false} />}
       {loadError && <p className="admin-state admin-state--error" role="alert">{loadError}</p>}
       {!loading && !loadError && errors.length === 0 && <p className="admin-state">No errors reported. 🎉</p>}
 
-      <ul className="adminerrors">
+      <Reveal as="ul" className="adminerrors" step={10} noun="more errors">
         {errors.map((entry) => (
           <li key={entry.id} className="adminerror">
             <button
@@ -99,7 +104,7 @@ export default function AdminIssues({ checks, onErrorsChanged }) {
             )}
           </li>
         ))}
-      </ul>
+      </Reveal>
     </div>
   );
 }

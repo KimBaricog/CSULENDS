@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { timeAgo } from "../lib/timeAgo";
 import "./style/adminverify.css";
+import Reveal from "./Reveal";
+import { SkeletonRows } from "./Skeleton";
 
 const BUCKET = "verification-docs";
 
@@ -255,11 +257,11 @@ export default function AdminVerifications({ onChanged }) {
 
       <p className="admin-notice" role="status" aria-live="polite">{notice}</p>
 
-      {loading && <p className="admin-state">Loading...</p>}
+      {loading && <SkeletonRows count={4} lines={3} />}
       {loadError && <p className="admin-state admin-state--error" role="alert">{loadError}</p>}
       {!loading && !loadError && rows.length === 0 && <p className="admin-state">{EMPTY_TEXT[tab]}</p>}
 
-      <div className="admin-list">
+      <Reveal className="admin-list" step={6} resetKey={tab} noun="more students">
         {rows.map((row) => (
           <VerifyCard
             key={row.id}
@@ -268,7 +270,7 @@ export default function AdminVerifications({ onChanged }) {
             onReject={(r, reason) => decide(r, "rejected", reason)}
           />
         ))}
-      </div>
+      </Reveal>
     </section>
   );
 }

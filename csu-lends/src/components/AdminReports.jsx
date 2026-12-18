@@ -4,6 +4,8 @@ import { timeAgo } from "../lib/timeAgo";
 import { REASON_LABELS } from "../lib/chat";
 import ChatImage from "./ChatImage";
 import "./style/adminreports.css";
+import Reveal from "./Reveal";
+import { SkeletonRows } from "./Skeleton";
 
 const TABS = [
   { key: "open", label: "Open" },
@@ -165,17 +167,17 @@ export default function AdminReports({ onChanged }) {
 
       <p className="admin-notice" role="status" aria-live="polite">{notice}</p>
 
-      {loading && <p className="admin-state">Loading...</p>}
+      {loading && <SkeletonRows count={4} lines={3} />}
       {loadError && <p className="admin-state admin-state--error" role="alert">{loadError}</p>}
       {!loading && !loadError && reports.length === 0 && (
         <p className="admin-state">{tab === "open" ? "No open reports. 🎉" : "No reviewed reports yet."}</p>
       )}
 
-      <div className="admin-list">
+      <Reveal className="admin-list" step={8} resetKey={tab} noun="more reports">
         {reports.map((report) => (
           <ReportCard key={report.id} report={report} onReview={review} />
         ))}
-      </div>
+      </Reveal>
     </section>
   );
 }

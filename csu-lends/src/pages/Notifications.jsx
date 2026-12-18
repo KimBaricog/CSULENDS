@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppHeader from "../components/AppHeader";
 import { useAppData } from "../context/AppData";
+import useReveal from "../hooks/useReveal";
+import ShowMore from "../components/ShowMore";
+import { SkeletonRows } from "../components/Skeleton";
 import {
   BellIcon,
   ChatIcon,
@@ -57,7 +60,7 @@ function groupLabel(value) {
 
 export default function Notifications() {
   const navigate = useNavigate();
-  const { notifications, unreadNotifications, markRead, markAllRead } =
+  const { notifications, notificationsLoaded, unreadNotifications, markRead, markAllRead } =
     useAppData();
   const [filter, setFilter] = useState("all");
 
@@ -66,13 +69,16 @@ export default function Notifications() {
     navigate(item.link || "/requests");
   };
 
+  const shown = useMemo(
+    () => (filter === "unread" ? notifications.filter((n) => !n.read_at) : notifications),
+    [notifications, filter],
+  );
+  // Draw the first 15, then more as the student scrolls.
+  const reveal = useReveal(shown.length, { step: 15, resetKey: filter });
+
   const groups = useMemo(() => {
-    const shown =
-      filter === "unread"
-        ? notifications.filter((n) => !n.read_at)
-        : notifications;
     const map = new Map();
-    shown.forEach((n) => {
+    shown.slice(0, reveal.limit).forEach((n) => {
       const label = groupLabel(n.created_at);
       if (!map.has(label)) map.set(label, []);
       map.get(label).push(n);
@@ -80,7 +86,7 @@ export default function Notifications() {
     return ["Today", "Yesterday", "Earlier"]
       .filter((label) => map.has(label))
       .map((label) => ({ label, items: map.get(label) }));
-  }, [notifications, filter]);
+  }, [shown, reveal.limit]);
 
   return (
     <div className="notifpage">
@@ -141,7 +147,9 @@ export default function Notifications() {
           </button>
         </div>
 
-        {groups.length === 0 ? (
+        {!notificationsLoaded ? (
+          <SkeletonRows count={5} />
+        ) : groups.length === 0 ? (
           <div className="notifpage-empty">
             <span className="notifpage-empty-icon">
               <BellIcon />
@@ -195,6 +203,7 @@ export default function Notifications() {
             </section>
           ))
         )}
+        {notificationsLoaded && <ShowMore reveal={reveal} noun="older notifications" />}
       </main>
     </div>
   );

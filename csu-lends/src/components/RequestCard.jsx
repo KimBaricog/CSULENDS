@@ -7,6 +7,7 @@ import useCountdown from "../hooks/useCountdown";
 import { formatCountdown } from "../lib/chat";
 import "./style/requestcard.css";
 import { askConfirm } from "../lib/confirm";
+import Photo from "./Photo";
 
 const STATUS = {
   pending: { text: "Waiting for reply", className: "reqcard-pill--pending" },
@@ -77,7 +78,7 @@ export default function RequestCard({
   return (
     <article className="reqcard">
       {item?.photo_url ? (
-        <img src={item.photo_url} alt="" className="reqcard-photo" />
+        <Photo src={item.photo_url} className="reqcard-photo" />
       ) : (
         <div className="reqcard-photo reqcard-photo--empty" aria-hidden="true" />
       )}

@@ -5,6 +5,9 @@ import useItemLoans from "../hooks/useItemLoans";
 import { formatFee, ITEM_STATUS } from "../lib/itemOptions";
 import { availabilityLabel, availabilityOf } from "../lib/availability";
 import "./style/mylistings.css";
+import Reveal from "./Reveal";
+import { SkeletonRows } from "./Skeleton";
+import Photo from "./Photo";
 
 const STATUS_LABELS = {
   [ITEM_STATUS.PENDING]: {
@@ -96,13 +99,13 @@ export default function MyListings({ refreshKey = 0 }) {
     <section className="listings" aria-label="Your listings">
       <h2>Your listings</h2>
 
-      {loading && <p className="listings-note">Loading...</p>}
+      {loading && <SkeletonRows count={3} square className="sk-rows--flat" />}
       {error && <p className="listings-note listings-note--error">{error}</p>}
       {!loading && !error && items.length === 0 && (
         <p className="listings-note">You have not listed anything yet.</p>
       )}
 
-      <ul className="listings-list">
+      <Reveal as="ul" className="listings-list" step={8} noun="more listings">
         {items.map((item) => {
           const label =
             STATUS_LABELS[item.status] || STATUS_LABELS[ITEM_STATUS.PENDING];
@@ -112,7 +115,7 @@ export default function MyListings({ refreshKey = 0 }) {
 
           return (
             <li key={item.id} className="listings-item">
-              <img src={item.photo_url} alt="" className="listings-thumb" />
+              <Photo src={item.photo_url} className="listings-thumb" />
               <div className="listings-info">
                 <strong>{item.name}</strong>
                 <span className="listings-fee">
@@ -179,7 +182,7 @@ export default function MyListings({ refreshKey = 0 }) {
             </li>
           );
         })}
-      </ul>
+      </Reveal>
     </section>
   );
 }

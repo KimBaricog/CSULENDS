@@ -1,0 +1,142 @@
+/* Loading placeholders (components/Skeleton.jsx) and "Show more" (components/ShowMore.jsx). */
+.sk {
+  display: block;
+  flex: none;
+  border-radius: 8px;
+  background: linear-gradient(
+    100deg,
+    var(--surface-color, #eef1f5) 30%,
+    var(--border-color, #e3e8ee) 50%,
+    var(--surface-color, #eef1f5) 70%
+  );
+  background-size: 200% 100%;
+  animation: sk-shine 1.3s linear infinite;
+}
+
+.sk-line { max-width: 100%; }
+.sk-circle { width: 44px; height: 44px; border-radius: 50%; }
+.sk-thumb { width: 64px; height: 64px; border-radius: 12px; }
+
+.sk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.sk-card {
+  overflow: hidden;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 18px;
+  background: var(--background-color, #ffffff);
+}
+
+.sk-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+}
+
+.sk-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.sk-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-rowcard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 16px;
+  background: var(--background-color, #ffffff);
+}
+
+.sk-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Rows inside a box that already has its own border (e.g. a list panel). */
+.sk-rows--flat {
+  gap: 0;
+}
+.sk-rows--flat .sk-rowcard {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--border-color, #e3e8ee);
+}
+
+@media (max-width: 560px) {
+  .sk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@keyframes sk-shine {
+  to { background-position: -200% 0; }
+}
+
+/* ---------- Show more ---------- */
+.showmore {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 8px;
+}
+
+.showmore-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.showmore-btn {
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 999px;
+  background: var(--background-color, #ffffff);
+  color: var(--primary-font-color, #12202e);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.showmore-btn:hover {
+  background: var(--surface-color, #f1f4f8);
+}
+
+/* Newly shown items fade in instead of popping. */
+@keyframes sk-appear {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.reveal-in {
+  animation: sk-appear 0.25s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk, .reveal-in { animation: none; }
+}

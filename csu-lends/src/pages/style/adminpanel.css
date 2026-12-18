@@ -228,3 +228,39 @@
     padding: 9px 8px;
   }
 }
+
+/* ---------- Photo size tool (components/PhotoOptimizer.jsx) ---------- */
+.photoopt {
+  margin: 28px 0;
+  padding: 18px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 16px;
+  background: var(--background-color, #ffffff);
+}
+.photoopt .adminsection-title { margin-top: 0; }
+.photoopt-text {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted-font-color, #667385);
+}
+.photoopt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.photoopt-row button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary-color, #2557e8);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.photoopt-row button:disabled { opacity: 0.6; cursor: default; }
+.photoopt-status { font-size: 14px; color: var(--muted-font-color, #667385); }
+.photoopt-bar { width: 100%; margin-top: 12px; accent-color: var(--primary-color, #2557e8); }

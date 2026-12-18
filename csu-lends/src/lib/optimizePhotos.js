@@ -1,0 +1,76 @@
+import { supabase } from "./supabase";
+import { compressImage } from "./compressImage";
+
+const BUCKET = "item-photos";
+const BIG = 400 * 1024; // photos above this are shrunk
+const MARKER = `/object/public/${BUCKET}/`;
+
+const pathOf = (url) => {
+  const at = (url || "").indexOf(MARKER);
+  return at === -1 ? null : decodeURIComponent(url.slice(at + MARKER.length).split("?")[0]);
+};
+
+async function sizeOf(url) {
+  try {
+    const res = await fetch(url, { method: "HEAD", cache: "no-store" });
+    return Number(res.headers.get("content-length")) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+// Admin tool: finds item photos that are too big, shrinks them in this browser,
+// uploads the small copy (cached for a year), points the item at it and removes the old file.
+// onProgress({ done, total, saved, current }) is called as it goes. Returns the same summary.
+export async function optimizeItemPhotos(adminId, onProgress = () => {}) {
+  const { data: items, error } = await supabase
+    .from("items")
+    .select("id, name, photo_url")
+    .not("photo_url", "is", null);
+  if (error) throw error;
+
+  const result = { done: 0, total: items.length, shrunk: 0, saved: 0, failed: 0, current: "" };
+  for (const item of items) {
+    result.current = item.name;
+    onProgress({ ...result });
+    try {
+      const before = await sizeOf(item.photo_url);
+      if (before > BIG) {
+        const res = await fetch(item.photo_url, { cache: "no-store" });
+        const blob = await res.blob();
+        const original = new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" });
+        const small = await compressImage(original);
+
+        if (small !== original && small.size < original.size) {
+          const path = `${adminId}/optimized/${item.id}-${Date.now()}.jpg`;
+          const { error: upErr } = await supabase.storage
+            .from(BUCKET)
+            .upload(path, small, { contentType: "image/jpeg", cacheControl: "31536000" });
+          if (upErr) throw upErr;
+
+          const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(path);
+          const { error: updErr } = await supabase
+            .from("items")
+            .update({ photo_url: pub.publicUrl })
+            .eq("id", item.id);
+          if (updErr) {
+            await supabase.storage.from(BUCKET).remove([path]);
+            throw updErr;
+          }
+
+          const oldPath = pathOf(item.photo_url);
+          if (oldPath) await supabase.storage.from(BUCKET).remove([oldPath]);
+          result.shrunk += 1;
+          result.saved += original.size - small.size;
+        }
+      }
+    } catch (e) {
+      console.error(`Could not optimize photo of item ${item.id}:`, e);
+      result.failed += 1;
+    }
+    result.done += 1;
+    onProgress({ ...result });
+  }
+  result.current = "";
+  return result;
+}

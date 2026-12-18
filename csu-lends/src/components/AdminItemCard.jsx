@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatFee, ITEM_STATUS } from "../lib/itemOptions";
 import "./style/adminitemcard.css";
+import Photo from "./Photo";
 
 const QUICK_REASONS = [
   "The photo is unclear",
@@ -60,7 +61,7 @@ export default function AdminItemCard({ item, onApprove, onReject }) {
         rel="noopener noreferrer"
         className="admincard-photo"
       >
-        <img src={item.photo_url} alt={`Photo of ${item.name}`} />
+        <Photo src={item.photo_url} alt={`Photo of ${item.name}`} />
         <span>View full photo</span>
       </a>
 

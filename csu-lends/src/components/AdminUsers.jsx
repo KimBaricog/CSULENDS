@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { isOnline, timeAgo } from "../lib/timeAgo";
+import useReveal from "../hooks/useReveal";
+import ShowMore from "./ShowMore";
+import { SkeletonRows } from "./Skeleton";
 
 // Everyone who signed up. Only admins can load this (the database checks it).
 export default function AdminUsers() {
@@ -38,6 +41,8 @@ export default function AdminUsers() {
     return { text: "Offline", className: "adminusers-pill--off" };
   };
 
+  const reveal = useReveal(filtered.length, { step: 25, resetKey: search });
+
   return (
     <section className="adminusers">
       <div className="adminusers-bar">
@@ -53,6 +58,8 @@ export default function AdminUsers() {
 
       {error && <p className="admin-state admin-state--error" role="alert">{error}</p>}
 
+      {loading && <SkeletonRows count={6} lines={1} />}
+
       {!loading && !error && (
         <div className="adminusers-wrap">
           <table className="adminusers-table">
@@ -65,7 +72,7 @@ export default function AdminUsers() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((u) => {
+              {filtered.slice(0, reveal.limit).map((u) => {
                 const status = statusOf(u);
                 return (
                   <tr key={u.id}>
@@ -84,6 +91,7 @@ export default function AdminUsers() {
             </tbody>
           </table>
           {filtered.length === 0 && <p className="admin-state">No students match your search.</p>}
+          <ShowMore reveal={reveal} noun="more students" />
         </div>
       )}
     </section>

@@ -12,6 +12,8 @@ import { ITEM_STATUS } from "../lib/itemOptions";
 import useItemLoans from "../hooks/useItemLoans";
 import { availabilityOf } from "../lib/availability";
 import "./style/profile.css";
+import Reveal from "../components/Reveal";
+import { SkeletonItemGrid, SkeletonLine, SkeletonRows } from "../components/Skeleton";
 
 const ITEM_COLUMNS =
   "id, owner_id, name, description, category, condition, pickup_spot, max_days, fee_per_day, " +
@@ -76,7 +78,13 @@ export default function StudentProfile() {
       <AppHeader showSearch={false} />
 
       <main className="profile-main">
-        {loading && <p className="profile-state">Loading...</p>}
+        {loading && (
+          <div aria-busy="true" aria-label="Loading profile">
+            <SkeletonRows count={1} lines={3} />
+            <SkeletonLine width={180} height={20} className="sk-heading" />
+            <SkeletonItemGrid count={4} className="profile-grid" />
+          </div>
+        )}
 
         {!loading && !summary && (
           <p className="profile-state">We could not find this student.</p>
@@ -93,7 +101,7 @@ export default function StudentProfile() {
             {items.length === 0 ? (
               <p className="reviews-empty">No items available right now.</p>
             ) : (
-              <div className="profile-grid">
+              <Reveal className="profile-grid" step={8} noun="more items">
                 {items.map((item) => (
                   <ItemCard
                     key={item.id}
@@ -102,7 +110,7 @@ export default function StudentProfile() {
                     availability={availabilityOf(itemLoans[String(item.id)])}
                   />
                 ))}
-              </div>
+              </Reveal>
             )}
 
             <h2 className="profile-section">

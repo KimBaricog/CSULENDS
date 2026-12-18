@@ -6,6 +6,7 @@ import useProfile from "../hooks/useProfile";
 import useStudentSummaries from "../hooks/useStudentSummaries";
 import useItemLoans from "../hooks/useItemLoans";
 import TrustCard from "./TrustCard";
+import Photo from "./Photo";
 import VerifyNotice from "./VerifyNotice";
 import { formatFee } from "../lib/itemOptions";
 import {
@@ -213,7 +214,7 @@ export default function ItemDetailModal({ item, onClose }) {
           onClick={() => setPreviewOpen(true)}
           aria-label={`View a larger photo of ${item.name}`}
         >
-          <img src={item.photo_url} alt={item.name} />
+          <Photo src={item.photo_url} alt={item.name} eager />
           <span className="detail-photo-hint">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path

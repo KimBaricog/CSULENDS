@@ -2,13 +2,16 @@ import { Link } from "react-router-dom";
 import StarRating from "./StarRating";
 import Avatar from "./Avatar";
 import { timeAgo } from "../lib/timeAgo";
+import Reveal from "./Reveal";
+import { SkeletonRows } from "./Skeleton";
 
 // Ratings a student has received.
-export default function ReviewList({ reviews, emptyText = "No ratings yet." }) {
+export default function ReviewList({ reviews, emptyText = "No ratings yet.", loading = false }) {
+  if (loading) return <SkeletonRows count={3} lines={3} className="sk-rows--flat" />;
   if (reviews.length === 0) return <p className="reviews-empty">{emptyText}</p>;
 
   return (
-    <ul className="reviews">
+    <Reveal as="ul" className="reviews" step={6} noun="more ratings">
       {reviews.map((review) => {
         const name = review.reviewer?.full_name || "A classmate";
         return (
@@ -33,6 +36,6 @@ export default function ReviewList({ reviews, emptyText = "No ratings yet." }) {
           </li>
         );
       })}
-    </ul>
+    </Reveal>
   );
 }
