@@ -6,6 +6,7 @@ import useProfile from "../hooks/useProfile";
 import AppHeader from "../components/AppHeader";
 import MyListings from "../components/MyListings";
 import { compressImage } from "../lib/compressImage";
+import { withBlur } from "../lib/photoBlur";
 import VerifyNotice from "../components/VerifyNotice";
 import {
   CATEGORIES,
@@ -19,6 +20,7 @@ import {
   ITEM_STATUS,
 } from "../lib/itemOptions";
 import "./style/lend.css";
+import Icon from "../components/Icon";
 
 const EXTENSIONS = {
   "image/jpeg": "jpg",
@@ -154,6 +156,7 @@ export default function Lend() {
     const { data: urlData } = supabase.storage
       .from("item-photos")
       .getPublicUrl(path);
+    const photoUrl = await withBlur(urlData.publicUrl, photo);
 
     // 2. Save the item. It always starts as "pending" until an admin approves it.
     const { error: insertError } = await supabase.from("items").insert({
@@ -165,7 +168,7 @@ export default function Lend() {
       pickup_spot: pickupSpot,
       max_days: maxDays,
       fee_per_day: Number(fee),
-      photo_url: urlData.publicUrl,
+      photo_url: photoUrl,
       status: ITEM_STATUS.PENDING,
     });
 
@@ -195,7 +198,7 @@ export default function Lend() {
           ) : submitted ? (
             <div className="lend-success" role="status">
               <div className="lend-success-icon" aria-hidden="true">
-                ✓
+                <Icon name="check" />
               </div>
               <h1>Submitted for review</h1>
               <p>

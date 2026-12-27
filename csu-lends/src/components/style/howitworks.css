@@ -1,0 +1,63 @@
+.howto {
+  margin-bottom: 16px;
+  border: 1px solid var(--border-color, #e3e8ee);
+  border-radius: 16px;
+  background: var(--background-color, #ffffff);
+}
+
+.howto-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.howto-toggle span {
+  font-size: 13px;
+  color: var(--primary-color, #2557e8);
+}
+
+.howto-toggle:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
+.howto-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 4px 12px 14px;
+  list-style: none;
+}
+
+.howto-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.howto-steps span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--tint-blue, #dce6ff);
+  color: var(--primary-color, #2557e8);
+}

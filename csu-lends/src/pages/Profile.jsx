@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
-import useProfile from "../hooks/useProfile";
+import useCachedState from "../hooks/useCachedState";
+import useProfile, { refreshProfile } from "../hooks/useProfile";
 import AppHeader from "../components/AppHeader";
 import EditProfileForm from "../components/EditProfileForm";
 import MyListings from "../components/MyListings";
@@ -21,6 +22,7 @@ import {
   DocIcon,
 } from "../components/HeaderIcons";
 import "./style/profile.css";
+import Icon from "../components/Icon";
 
 const TABS = [
   { key: "lends", label: "My lends", Icon: DocIcon },
@@ -31,6 +33,8 @@ const TABS = [
 
 const REVIEW_COLUMNS =
   "id, rating, comment, reviewee_role, item_name, created_at, reviewer:profiles!reviewer_id(id, full_name, avatar_url)";
+
+const NONE = [];
 
 export default function Profile() {
   const { session } = useSession();
@@ -43,10 +47,11 @@ export default function Profile() {
   const tab = TABS.some((t) => t.key === requestedTab) ? requestedTab : "lends";
   const setTab = (key) => setSearchParams({ tab: key }, { replace: true });
 
-  const [summary, setSummary] = useState(null);
-  const [reviews, setReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(true);
-  const [listingCount, setListingCount] = useState(null);
+  const [summary, setSummary] = useCachedState(`my-summary:${userId}`, null);
+  const [reviews, setReviews, reviewsCached] = useCachedState(`my-reviews:${userId}`, NONE);
+  const [reviewsFetching, setReviewsLoading] = useState(true);
+  const reviewsLoading = reviewsFetching && !reviewsCached;
+  const [listingCount, setListingCount] = useCachedState(`my-listing-count:${userId}`, null);
   const [loadError, setLoadError] = useState("");
 
   const name =
@@ -73,7 +78,13 @@ export default function Profile() {
     }
     setLoadError("");
     setSummary((data || [])[0] || null);
-  }, [userId]);
+  }, [userId, setSummary]);
+
+  // Shows the new name or picture in the header too, not only on this page.
+  const handleSaved = () => {
+    loadSummary();
+    refreshProfile(userId);
+  };
 
   useEffect(() => {
     loadSummary();
@@ -104,7 +115,7 @@ export default function Profile() {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, setReviews, setListingCount]);
 
   const ratingCount = summary?.rating_count || 0;
   const ratingAvg =
@@ -254,7 +265,7 @@ export default function Profile() {
               {steps.map((s) => (
                 <li key={s.key} className={s.done ? "is-done" : ""}>
                   <span className="pf-check" aria-hidden="true">
-                    {s.done ? "✓" : ""}
+                    {s.done ? <Icon name="check" /> : ""}
                   </span>
                   <div>
                     <strong>{s.title}</strong>
@@ -343,7 +354,7 @@ export default function Profile() {
                 className={`pf-verifycard ${verified ? "pf-verifycard--ok" : ""}`}
                 role="status"
               >
-                <span aria-hidden="true">{verified ? "✓" : "!"}</span>
+                <span aria-hidden="true">{verified ? <Icon name="check" /> : "!"}</span>
                 <div>
                   <strong>
                     {verified ? "You are verified" : "You are not verified yet"}
@@ -371,7 +382,7 @@ export default function Profile() {
                 <EditProfileForm
                   userId={userId}
                   summary={summary}
-                  onSaved={loadSummary}
+                  onSaved={handleSaved}
                   key={summary?.id || "new"}
                 />
               </div>

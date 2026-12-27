@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import useSignedUrl from "../hooks/useSignedUrl";
+import Icon from "./Icon";
 
 // A photo from a chat. Tap it to see it bigger.
 export default function ChatImage({ path }) {
@@ -24,7 +25,7 @@ export default function ChatImage({ path }) {
       {open && (
         <div className="chatimg-overlay" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
           <img src={url} alt="Photo sent in the chat, large" />
-          <button type="button" className="chatimg-close" onClick={() => setOpen(false)} aria-label="Close photo">×</button>
+          <button type="button" className="chatimg-close" onClick={() => setOpen(false)} aria-label="Close photo"><Icon name="close" /></button>
         </div>
       )}
     </>

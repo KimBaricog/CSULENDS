@@ -21,6 +21,11 @@
   scrollbar-width: thin;
   scrollbar-color: #94a3b8 #f1f5f9;
 }
+/* components/Icon.jsx: lines the icon up with the text beside it. */
+.icon {
+  flex: none;
+  vertical-align: -0.125em;
+}
 /* add to any global stylesheet, e.g. App.css */
 .avatar-img {
   flex: none;

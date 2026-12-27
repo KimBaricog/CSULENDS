@@ -80,7 +80,7 @@ export default function AdminIssues({ checks, onErrorsChanged }) {
 
       {loading && <SkeletonRows count={4} avatar={false} />}
       {loadError && <p className="admin-state admin-state--error" role="alert">{loadError}</p>}
-      {!loading && !loadError && errors.length === 0 && <p className="admin-state">No errors reported. 🎉</p>}
+      {!loading && !loadError && errors.length === 0 && <p className="admin-state">No errors reported.</p>}
 
       <Reveal as="ul" className="adminerrors" step={10} noun="more errors">
         {errors.map((entry) => (

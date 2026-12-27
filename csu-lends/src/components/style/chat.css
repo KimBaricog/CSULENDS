@@ -54,17 +54,34 @@
   flex: none;
 }
 
-.chat-agree {
+.chat-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 38px;
-  padding: 0 16px;
+  padding: 0 14px;
   border: 0;
   border-radius: 11px;
-  background: var(--accent-color, #d8f05a);
-  color: #12202e;
+  background: var(--error-background, #feeceb);
+  color: var(--error-text-color, #b42318);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.chat-delete:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
+.chat-deleted {
+  margin: 0;
+  padding: 10px 18px;
+  background: var(--error-background, #feeceb);
+  color: var(--error-text-color, #b42318);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .chat-close {
@@ -77,6 +94,12 @@
   font-size: 24px;
   line-height: 1;
   cursor: pointer;
+}
+
+.chat-steps {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color, #e3e8ee);
+  background: var(--background-color, #ffffff);
 }
 
 .chat-banner {
@@ -222,11 +245,10 @@
   margin: 0;
   padding: 0 14px 10px;
   background: var(--background-color, #ffffff);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted-font-color, #667385);
 }
 
-.chat-agree:focus-visible,
 .chat-close:focus-visible,
 .chat-attach:focus-visible,
 .chat-send:focus-visible,
@@ -285,7 +307,7 @@
   gap: 8px;
   margin-top: 3px;
   padding: 0 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted-font-color, #667385);
 }
 
@@ -302,7 +324,7 @@
   background: none;
   color: var(--muted-font-color, #667385);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -399,7 +421,7 @@
 .agr-pill {
   padding: 2px 11px;
   border-radius: 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 

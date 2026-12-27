@@ -16,6 +16,7 @@ import {
 } from "../lib/availability";
 import "./style/itemdetailmodal.css";
 import { createPortal } from "react-dom";
+import Icon from "./Icon";
 // Dates are plain "YYYY-MM-DD" text, in the student's own time zone.
 const toInputDate = (date) =>
   new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -312,7 +313,7 @@ export default function ItemDetailModal({ item, onClose }) {
           {sent ? (
             <div className="detail-sent" role="status">
               <span className="detail-sent-icon" aria-hidden="true">
-                ✓
+                <Icon name="check" />
               </span>
               <strong>Request sent!</strong>
               <p>
@@ -446,7 +447,7 @@ export default function ItemDetailModal({ item, onClose }) {
               onClick={() => setPreviewOpen(false)}
               aria-label="Close photo"
             >
-              ×
+              <Icon name="close" />
             </button>
             <img src={item.photo_url} alt={item.name} />
           </div>,

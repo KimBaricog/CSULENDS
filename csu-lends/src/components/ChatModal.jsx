@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useCountdown from "../hooks/useCountdown";
 import { useAppData } from "../context/AppData";
+import { askConfirm } from "../lib/confirm";
 import { MAX_MESSAGE, formatCountdown, prepareChatImage } from "../lib/chat";
+import { agreementStage, loanProgress } from "../lib/loanProgress";
+import { LoanProgress, NextStep } from "./LoanProgress";
 import MessageBubble from "./MessageBubble";
 import Avatar from "./Avatar";
 import AgreementForm from "./AgreementForm";
 import ReportModal from "./ReportModal";
 import ReceiptModal from "./ReceiptModal";
 import "./style/chat.css";
+import Icon from "./Icon";
 
 const POLL_MS = 8000;
 const MESSAGE_COLUMNS = "id, sender_id, kind, body, image_path, agreement_id, is_auto, created_at";
@@ -18,8 +23,9 @@ const dayLabel = (value) =>
   new Date(value).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 
 // The temporary chat for one accepted loan.
+// startAgreement: open the agreement form right away.
 // request: the request (with item and borrower details). chat: { conversation_id, closes_at, returned_at }.
-export default function ChatModal({ request, mode, chat, onClose, onAgreementChanged }) {
+export default function ChatModal({ request, mode, chat, startAgreement = false, onClose, onAgreementChanged }) {
   const { session } = useSession();
   const userId = session?.user?.id;
   const { refreshChats } = useAppData();
@@ -31,6 +37,8 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
 
   const [messages, setMessages] = useState([]);
   const [agreements, setAgreements] = useState({});
+  const [checkin, setCheckin] = useState(null);
+  const [stepsLoaded, setStepsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [text, setText] = useState("");
@@ -38,7 +46,7 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
   const [cooldown, setCooldown] = useState(false);
   const [sendError, setSendError] = useState("");
   const [notice, setNotice] = useState("");
-  const [showAgreementForm, setShowAgreementForm] = useState(false);
+  const [showAgreementForm, setShowAgreementForm] = useState(startAgreement);
   const [reportFor, setReportFor] = useState(null);
   const [receipt, setReceipt] = useState(null);
 
@@ -48,7 +56,22 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
   const remaining = useCountdown(chat.closes_at);
   const ended = remaining !== null && remaining <= 0;
   const returned = Boolean(chat.returned_at);
-  const hasLiveAgreement = Object.values(agreements).some((a) => a.status === "proposed" || a.status === "accepted");
+  const otherFirstName = otherName.split(" ")[0];
+  const otherDeleted = Boolean(chat.other_deleted);
+  const locked = ended || otherDeleted; // reading only
+  // Only once the item is back. The database checks this too.
+  const canDelete =
+    chat.can_delete && (returned || !["pending", "accepted"].includes(request.status));
+  const progress =
+    stepsLoaded && !returned && !ended
+      ? loanProgress({
+          request,
+          lending,
+          name: otherName.split(" ")[0],
+          agreement: agreementStage(Object.values(agreements)),
+          checkin,
+        })
+      : null;
 
   const mergeMessages = useCallback((incoming) => {
     setMessages((current) => {
@@ -74,12 +97,18 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
   }, [conversationId, mergeMessages]);
 
   const loadAgreements = useCallback(async () => {
-    const { data } = await supabase.from("agreements").select("*").eq("request_id", request.id);
+    const [{ data, error }, checkinResult] = await Promise.all([
+      supabase.from("agreements").select("*").eq("request_id", request.id),
+      supabase.from("loan_checkins").select("*").eq("request_id", request.id).maybeSingle(),
+    ]);
+    if (!checkinResult.error) setCheckin(checkinResult.data);
+    if (error) return;
     const map = {};
     (data || []).forEach((a) => {
       map[a.id] = a;
     });
     setAgreements(map);
+    if (!checkinResult.error) setStepsLoaded(true);
   }, [request.id]);
 
   // Load, then keep fresh: live updates when Realtime is on, and a gentle refresh as a safety net.
@@ -127,9 +156,24 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages.length, conversationId, refreshChats, request.id]);
 
+  // Agreements and photos load after the messages and make the list taller:
+  // stay at the newest message unless the student scrolled up.
+  const atBottom = useRef(true);
+  const stayAtBottom = useCallback(() => {
+    if (atBottom.current && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+  }, []);
+  useEffect(stayAtBottom, [agreements, stepsLoaded, stayAtBottom]);
+
+  const showAgreement = () => {
+    const cards = listRef.current?.querySelectorAll(".msg-agreement") || [];
+    cards[cards.length - 1]?.scrollIntoView({ behavior: "smooth", block: "end" });
+  };
+
   // Escape closes the chat (when no popup is open on top), and the page behind stops scrolling.
   useEffect(() => {
     const handleKey = (e) => {
+      // An "Are you sure?" popup on top handles its own Escape.
+      if (document.querySelector(".confirm-overlay")) return;
       if (e.key === "Escape" && !showAgreementForm && !reportFor && !receipt) onClose();
     };
     document.addEventListener("keydown", handleKey);
@@ -156,7 +200,7 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
 
   const sendText = async () => {
     const body = text.trim();
-    if (!body || sending || cooldown || ended) return;
+    if (!body || sending || cooldown || locked) return;
     setSending(true);
     setSendError("");
     const { data, error } = await supabase.rpc("send_message", {
@@ -173,7 +217,7 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
   };
 
   const sendImage = async (file) => {
-    if (!file || sending || ended) return;
+    if (!file || sending || locked) return;
     setSendError("");
 
     let prepared;
@@ -239,6 +283,24 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
     return null;
   };
 
+  const deleteChat = async () => {
+    const ok = await askConfirm({
+      title: "Delete this chat?",
+      message: otherDeleted
+        ? "Your receipt is kept."
+        : `${otherFirstName} will be told. Your receipt is kept.`,
+      confirmText: "Delete chat",
+      cancelText: "Keep it",
+      danger: true,
+    });
+    if (!ok) return;
+    setSendError("");
+    const { error } = await supabase.rpc("delete_my_chat", { p_conversation: String(conversationId) });
+    if (error) return setSendError(explain(error, "Could not delete the chat. Please try again."));
+    await refreshChats();
+    onClose();
+  };
+
   let lastDay = "";
 
   return (
@@ -253,34 +315,72 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
             </div>
           </div>
           <div className="chat-head-actions">
-            {lending && request.status === "accepted" && !hasLiveAgreement && !ended && (
-              <button type="button" className="chat-agree" onClick={() => setShowAgreementForm(true)}>
-                Send agreement
+            {canDelete && (
+              <button type="button" className="chat-delete" onClick={deleteChat}>
+                <Icon name="trash" /> Delete
               </button>
             )}
-            <button type="button" className="chat-close" onClick={onClose} aria-label="Close chat">×</button>
+            <button type="button" className="chat-close" onClick={onClose} aria-label="Close chat"><Icon name="close" /></button>
           </div>
         </header>
 
-        <div className={`chat-banner ${returned ? "chat-banner--clock" : ""}`} role="status">
+        {progress && (
+          <div className="chat-steps">
+            <LoanProgress step={progress.step} />
+            <NextStep progress={progress}>
+              {progress.action === "send-agreement" && (
+                <button type="button" className="loansteps-btn" onClick={() => setShowAgreementForm(true)}>
+                  Write agreement
+                </button>
+              )}
+              {progress.action === "open-agreement" && (
+                <button type="button" className="loansteps-btn" onClick={showAgreement}>
+                  View agreement
+                </button>
+              )}
+              {progress.yours && progress.step >= 2 && (
+                <Link to={`/requests?tab=${mode}`} className="loansteps-btn" onClick={onClose}>
+                  Go to request
+                </Link>
+              )}
+            </NextStep>
+          </div>
+        )}
+
+        {(ended || returned) && (
+        <div className="chat-banner chat-banner--clock" role="status">
           {ended ? (
             <strong>This chat has ended and is being deleted.</strong>
-          ) : returned ? (
-            <>
-              <strong>This chat will be deleted in {formatCountdown(remaining)}.</strong>
-              <span>The item was returned. Save any photos you need now. Your receipt stays in Requests.</span>
-            </>
           ) : (
             <>
-              <strong>Temporary chat</strong>
-              <span>It will be deleted 24 hours after the item is returned. Your agreement receipt is kept.</span>
+              <strong>This chat will be deleted in {formatCountdown(remaining)}.</strong>
+              <span>Save any photos you need. Your receipt stays in Requests.</span>
             </>
           )}
         </div>
+        )}
+
+        {otherDeleted && (
+          <p className="chat-deleted" role="status">
+            <Icon name="trash" /> {otherFirstName} deleted this chat. You can read it, but not reply.
+          </p>
+        )}
 
         {notice && <p className="chat-notice" role="status">{notice}</p>}
 
-        <div className="chat-list" ref={listRef} aria-live="polite">
+        <div
+          className="chat-list"
+          ref={listRef}
+          aria-live="polite"
+          onLoadCapture={stayAtBottom}
+          onScroll={(e) => {
+            const list = e.currentTarget;
+            atBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+          }}
+        >
+          {!returned && !ended && (
+            <p className="msg-system">You can delete this chat after the return. It is removed after 24 hours. Your receipt is kept.</p>
+          )}
           {loading && <p className="chat-state">Loading...</p>}
           {loadError && <p className="chat-state chat-state--error" role="alert">{loadError}</p>}
 
@@ -320,7 +420,7 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
             type="button"
             className="chat-attach"
             aria-label="Send a photo"
-            disabled={ended || sending}
+            disabled={locked || sending}
             onClick={() => fileRef.current?.click()}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -344,9 +444,9 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
             rows={1}
             maxLength={MAX_MESSAGE}
             value={text}
-            placeholder={ended ? "This chat has ended" : "Write a message"}
+            placeholder={ended ? "This chat has ended" : otherDeleted ? "You can no longer reply" : "Write a message"}
             aria-label="Message"
-            disabled={ended}
+            disabled={locked}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -355,12 +455,12 @@ export default function ChatModal({ request, mode, chat, onClose, onAgreementCha
               }
             }}
           />
-          <button type="submit" className="chat-send" disabled={!text.trim() || sending || cooldown || ended}>
+          <button type="submit" className="chat-send" disabled={!text.trim() || sending || cooldown || locked}>
             {sending ? "..." : "Send"}
           </button>
         </form>
         <p className="chat-hint">
-          Photos only, no videos. {text.length > 400 ? `${MAX_MESSAGE - text.length} characters left. ` : ""}
+          {text.length > 400 ? `${MAX_MESSAGE - text.length} characters left. ` : ""}
           Never send money online. Pay in cash at pickup.
         </p>
       </section>

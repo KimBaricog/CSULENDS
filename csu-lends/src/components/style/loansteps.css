@@ -1,43 +1,47 @@
+/* The loan flow: progress bar, next step and small links.
+   Used on the Requests cards and at the top of the chat. */
 .loansteps {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border-color, #e3e8ee);
-  border-radius: 14px;
-  background: var(--primary-background-color, #f6f8fa);
-  font-size: 13.5px;
+  margin-top: 14px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
-.loansteps ol {
+/* ---------- Progress bar ---------- */
+.loanbar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.loansteps-step {
+.loanbar li {
   position: relative;
   display: flex;
-  gap: 12px;
-  padding-bottom: 12px;
-}
-.loansteps-step:last-child {
-  padding-bottom: 6px;
-}
-/* The line joining the dots */
-.loansteps-step:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: 26px;
-  bottom: 2px;
-  left: 11px;
-  border-left: 2px solid var(--border-color, #e3e8ee);
-}
-.loansteps-step.is-done:not(:last-child)::before {
-  border-color: var(--success-color, #17825a);
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-font-color, #667385);
 }
 
-.loansteps-dot {
-  flex: none;
+/* The line joining each dot to the one before it */
+.loanbar li + li::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  right: calc(50% + 15px);
+  left: calc(-50% + 15px);
+  height: 2px;
+  background: var(--border-color, #d5dbe3);
+}
+.loanbar li.is-done + li::before {
+  background: var(--success-color, #17825a);
+}
+
+.loanbar-dot {
+  box-sizing: border-box;
   width: 24px;
   height: 24px;
   display: grid;
@@ -47,30 +51,104 @@
   background: var(--background-color, #ffffff);
   font-size: 12px;
   font-weight: 700;
-  color: var(--muted-font-color, #667385);
 }
-.is-now .loansteps-dot {
+.loanbar .is-now {
+  color: var(--primary-font-color, #12202e);
+  font-weight: 700;
+}
+.loanbar .is-now .loanbar-dot {
   border-color: var(--primary-color, #2557e8);
-  color: var(--primary-color, #2557e8);
+  background: var(--primary-color, #2557e8);
+  color: #ffffff;
 }
-.is-done .loansteps-dot {
+.loanbar .is-done .loanbar-dot {
   border-color: var(--success-color, #17825a);
   background: var(--success-color, #17825a);
   color: #ffffff;
 }
 
-.loansteps-body {
-  min-width: 0;
-  flex: 1;
+/* ---------- Next step ---------- */
+.nextstep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-color, #eef1f5);
 }
-.loansteps-body > strong {
+.nextstep.is-yours {
+  background: var(--tint-blue, #dce6ff);
+}
+.nextstep p {
+  flex: 1 1 200px;
+  margin: 0;
   font-size: 14px;
+  line-height: 1.4;
 }
-.is-later .loansteps-body {
+.nextstep strong {
+  display: block;
+  font-size: 12px;
   color: var(--muted-font-color, #667385);
 }
-.loansteps-body p {
-  margin: 2px 0 0;
+.nextstep.is-yours strong {
+  color: var(--primary-color, #2557e8);
+}
+
+.loansteps-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary-color, #2557e8);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.loansteps-btn--plain {
+  border: 1px solid var(--border-color, #d5dbe3);
+  background: var(--background-color, #ffffff);
+  color: var(--primary-font-color, #12202e);
+}
+.loansteps-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* ---------- Small links ---------- */
+.loansteps-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted-font-color, #667385);
+}
+.loansteps-link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted-font-color, #667385);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.loansteps-error {
+  margin: 10px 0 0;
+  color: var(--error-text-color, #b42318);
 }
 
 .loansteps-sr {
@@ -82,96 +160,14 @@
   white-space: nowrap;
 }
 
-.loansteps-checks {
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.loansteps-checks li {
-  color: var(--muted-font-color, #667385);
-}
-.loansteps-checks li::before {
-  content: "○ ";
-}
-.loansteps-checks li.is-on {
-  color: inherit;
-}
-.loansteps-checks li.is-on::before {
-  content: "✓ ";
-  color: var(--success-color, #17825a);
-  font-weight: 700;
-}
-.loansteps-checks span {
-  color: var(--muted-font-color, #667385);
-  font-size: 12px;
-}
-
-.loansteps-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-.loansteps-actions:empty {
-  display: none;
-}
-.loansteps-btn {
-  min-height: 38px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 11px;
-  background: var(--primary-color, #2557e8);
-  color: #ffffff;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.loansteps-btn:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.loansteps-link {
-  margin-top: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--error-text-color, #b42318);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.loansteps-step .loansteps-link {
-  color: var(--muted-font-color, #667385);
-}
-
-.loansteps-warn {
-  color: var(--warning-color, #a8690f);
-}
-.loansteps-error {
-  margin: 6px 0;
-  color: var(--error-text-color, #b42318);
-}
-
 .loansteps-btn:focus-visible,
 .loansteps-link:focus-visible {
   outline: 3px solid var(--primary-color, #2557e8);
   outline-offset: 2px;
 }
 
-.loansteps--done {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-.loansteps--done p {
-  margin: 0;
-}
-.loansteps--done .loansteps-link {
-  margin: 0;
+@media (max-width: 560px) {
+  .nextstep .loansteps-btn {
+    width: 100%;
+  }
 }

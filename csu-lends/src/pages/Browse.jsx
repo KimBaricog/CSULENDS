@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
+import useCachedState from "../hooks/useCachedState";
+import { getCached, setCached } from "../lib/pageCache";
 import useStudentSummaries from "../hooks/useStudentSummaries";
 import useItemLoans from "../hooks/useItemLoans";
 import { availabilityOf } from "../lib/availability";
@@ -19,6 +21,8 @@ import { SkeletonItemCards, SkeletonItemGrid } from "../components/Skeleton";
 
 const PAGE_SIZE = 12; // items fetched per request
 const COUNT_LIMIT = 1000; // max rows scanned for the category counts
+
+const NO_COUNTS = {};
 
 const SORTS = {
   newest: "Newest first",
@@ -70,6 +74,10 @@ function applySort(query, sort) {
   return query.order("id", { ascending: true });
 }
 
+// The remembered list for one combination of search, filters and sort.
+const listKey = (search, filters, sort) =>
+  `browse:${JSON.stringify([search, filters, sort])}`;
+
 export default function Browse() {
   const { session } = useSession();
   const [search, setSearch] = useState("");
@@ -80,10 +88,16 @@ export default function Browse() {
   const [selectedItem, setSelectedItem] = useState(null);
   const [accountOpen, setAccountOpen] = useState(false);
 
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(0); // how many items match in the database
-  const [categoryCounts, setCategoryCounts] = useState({});
-  const [loading, setLoading] = useState(true); // first page / after a filter change
+  // Coming back to Browse shows the last list right away; it then refreshes quietly.
+  const cacheKey = listKey(debouncedSearch, filters, sort);
+  const [remembered] = useState(() => getCached(cacheKey));
+  const [items, setItems] = useState(remembered?.items || []);
+  const [total, setTotal] = useState(remembered?.total || 0); // how many items match in the database
+  const [categoryCounts, setCategoryCounts] = useCachedState(
+    `browse-counts:${debouncedSearch}`,
+    NO_COUNTS,
+  );
+  const [loading, setLoading] = useState(!remembered); // first page / after a filter change
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
 
@@ -110,7 +124,7 @@ export default function Browse() {
   // Builds the query for one page of items. The status filter matters: the database
   // lets students see their own pending items too, so we ask for approved ones only.
   const fetchItems = useCallback(
-    (offset) => {
+    (offset, size = PAGE_SIZE) => {
       let query = supabase
         .from("items")
         .select(ITEM_COLUMNS, { count: "exact" })
@@ -119,7 +133,7 @@ export default function Browse() {
       query = applySearch(query, debouncedSearch);
       query = applyFilters(query, filters);
       query = applySort(query, sort);
-      return query.range(offset, offset + PAGE_SIZE - 1);
+      return query.range(offset, offset + size - 1);
     },
     [debouncedSearch, filters, sort],
   );
@@ -127,18 +141,35 @@ export default function Browse() {
   // Load the first page whenever the search, filters or sort change.
   useEffect(() => {
     const id = ++requestId.current;
-    setLoading(true);
     setLoadingMore(false);
     setError("");
 
-    fetchItems(0)
+    // Seen this list before: show it now, then refresh everything that was on screen.
+    const known = getCached(cacheKey);
+    const size = Math.max(PAGE_SIZE, known?.items.length || 0);
+    setLoading(!known);
+    if (known) {
+      setItems(known.items);
+      setTotal(known.total);
+    }
+
+    fetchItems(0, size)
       .then(({ data, count, error: fetchError }) => {
         if (id !== requestId.current) return;
         if (fetchError) {
           setError("Could not load items. Please refresh the page.");
         } else {
-          setItems(data || []);
-          setTotal(count ?? (data || []).length);
+          const fresh = data || [];
+          const freshTotal = count ?? fresh.length;
+          // Keep any page that was loaded by scrolling during the refresh.
+          const freshIds = new Set(fresh.map((item) => item.id));
+          const extra = (getCached(cacheKey)?.items || [])
+            .slice(size)
+            .filter((item) => !freshIds.has(item.id));
+          const next = [...fresh, ...extra];
+          setItems(next);
+          setTotal(freshTotal);
+          setCached(cacheKey, { items: next, total: freshTotal });
         }
         setLoading(false);
       })
@@ -147,7 +178,7 @@ export default function Browse() {
         setError("Could not load items. Please refresh the page.");
         setLoading(false);
       });
-  }, [fetchItems]);
+  }, [fetchItems, cacheKey]);
 
   // Load the next page.
   const loadMore = useCallback(async () => {
@@ -158,13 +189,20 @@ export default function Browse() {
       const { data, error: fetchError } = await fetchItems(items.length);
       if (id !== requestId.current) return;
       if (fetchError) setError("Could not load more items.");
-      else setItems((current) => [...current, ...(data || [])]);
+      else {
+        // Based on the remembered list, which a refresh may have just updated.
+        const current = getCached(cacheKey)?.items || items;
+        const ids = new Set(current.map((item) => item.id));
+        const next = [...current, ...(data || []).filter((item) => !ids.has(item.id))];
+        setItems(next);
+        setCached(cacheKey, { items: next, total });
+      }
     } catch {
       if (id === requestId.current) setError("Could not load more items.");
     } finally {
       if (id === requestId.current) setLoadingMore(false);
     }
-  }, [loading, loadingMore, items.length, total, fetchItems]);
+  }, [loading, loadingMore, items, total, fetchItems, cacheKey]);
 
   // Auto-load more when the bottom of the list scrolls into view.
   const hasMore = items.length < total;
@@ -205,7 +243,17 @@ export default function Browse() {
     return () => {
       active = false;
     };
-  }, [debouncedSearch]);
+  }, [debouncedSearch, setCategoryCounts]);
+
+  // Phones: the page behind the open filter sheet must not scroll.
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [filtersOpen]);
 
   const updateFilters = (changes) =>
     setFilters((current) => ({ ...current, ...changes }));

@@ -101,6 +101,12 @@
 
 /* ---------- Alert ---------- */
 .reqp-alert {
+  box-sizing: border-box;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -127,18 +133,21 @@
   font-weight: 700;
 }
 
+.reqp-alert strong {
+  margin-left: auto;
+  text-decoration: underline;
+}
+.reqp-alert:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
 /* ---------- Status filters ---------- */
 .reqp-filters {
   display: flex;
+  flex-wrap: wrap; /* every filter stays visible on phones */
   gap: 8px;
   margin-bottom: 18px;
-  padding-bottom: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.reqp-filters::-webkit-scrollbar {
-  display: none;
 }
 
 .reqp-filters button {
@@ -166,7 +175,7 @@
   border-radius: 999px;
   background: var(--surface-color, #eef1f5);
   color: var(--muted-font-color, #667385);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 20px;
   text-align: center;
 }
@@ -323,8 +332,8 @@
     padding: 10px 12px;
   }
   .reqp-tabs button span {
-    display: none;
-  } /* keep the tabs short on phones */
+    font-size: 12px;
+  }
   .reqp-badge {
     top: 8px;
     right: 8px;

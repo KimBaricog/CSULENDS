@@ -50,6 +50,13 @@
   --star-off-color: #3d4a5b;
 }
 
+/* Browsers add an 8px margin around the page. It made the header and sidebars shift
+   when scrolling, and full-height pages scroll when they did not need to. */
+body {
+  font-family: var(--font-family, Poppins, system-ui, -apple-system, "Segoe UI", sans-serif); /* also for popups outside the pages */
+  margin: 0;
+}
+
 /* Areas outside the pages (overscroll, short pages) */
 :root[data-theme="dark"] body {
   background: var(--primary-background-color);

@@ -2,15 +2,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
+import useCachedState from "../hooks/useCachedState";
 import useCountdown from "../hooks/useCountdown";
 import AppHeader from "../components/AppHeader";
+import Photo from "../components/Photo";
 import ChatModal from "../components/ChatModal";
 import Avatar from "../components/Avatar";
 import { ChatIcon } from "../components/HeaderIcons";
 import { formatCountdown } from "../lib/chat";
 import { useAppData } from "../context/AppData";
 import "./style/chats.css";
+import { HowSteps } from "../components/HowItWorks";
+import { agreementStage, loanProgress } from "../lib/loanProgress";
 import Reveal from "../components/Reveal";
+import Icon from "../components/Icon";
 
 const POLL_MS = 10000;
 
@@ -40,8 +45,8 @@ function timeLabel(value) {
 function previewText(message, userId) {
   if (!message) return "No messages yet. Say hi!";
   const prefix = message.sender_id === userId ? "You: " : "";
-  if (message.kind === "image") return `${prefix}📷 Photo`;
-  if (message.kind === "agreement") return "📄 Agreement";
+  if (message.kind === "image") return <>{prefix}<Icon name="camera" /> Photo</>;
+  if (message.kind === "agreement") return <><Icon name="document" /> Agreement</>;
   return `${prefix}${message.body || ""}`;
 }
 
@@ -58,13 +63,16 @@ function ChatTag({ chat }) {
   );
 }
 
+const NONE = [];
+
 export default function Chats() {
   const { session } = useSession();
   const userId = session?.user?.id;
-  const { chats, refreshChats } = useAppData();
+  const { chats, chatsLoaded, refreshChats } = useAppData();
 
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [rows, setRows, cached] = useCachedState(`chat-rows:${userId}`, NONE);
+  const [fetching, setLoading] = useState(true);
+  const loading = fetching && !cached;
   const [error, setError] = useState("");
   const [open, setOpen] = useState(null);
   const [filter, setFilter] = useState("all");
@@ -78,12 +86,12 @@ export default function Chats() {
   const chatKey = Object.entries(chats || {})
     .map(
       ([requestId, c]) =>
-        `${requestId}:${c.conversation_id}:${c.returned_at || ""}:${c.unread || 0}`,
+        `${requestId}:${c.conversation_id}:${c.returned_at || ""}:${c.unread || 0}:${c.other_deleted ? 1 : 0}`,
     )
     .join(",");
 
   const load = useCallback(async () => {
-    if (!userId) return;
+    if (!userId || !chatsLoaded) return; // still finding out which chats are open
     const current = chatsRef.current || {};
     const requestIds = Object.keys(current).map(Number);
 
@@ -107,15 +115,24 @@ export default function Chats() {
       return;
     }
 
-    // Latest message of every conversation, in one query.
+    // Latest message of every conversation, in one query, and how far each loan is.
     const conversationIds = requestIds.map((id) => current[id].conversation_id);
     const lastByConversation = {};
-    const { data: messages } = await supabase
-      .from("messages")
-      .select("id, conversation_id, sender_id, kind, body, created_at")
-      .in("conversation_id", conversationIds)
-      .order("id", { ascending: false })
-      .limit(300);
+    const [{ data: messages }, agreements, checkins] = await Promise.all([
+      supabase
+        .from("messages")
+        .select("id, conversation_id, sender_id, kind, body, created_at")
+        .in("conversation_id", conversationIds)
+        .order("id", { ascending: false })
+        .limit(300),
+      supabase
+        .from("agreements")
+        .select("request_id, status")
+        .in("request_id", requestIds)
+        .in("status", ["accepted", "proposed"]),
+      supabase.from("loan_checkins").select("*").in("request_id", requestIds),
+    ]);
+    const stepsKnown = !agreements.error && !checkins.error;
     (messages || []).forEach((m) => {
       if (!lastByConversation[m.conversation_id])
         lastByConversation[m.conversation_id] = m;
@@ -124,14 +141,27 @@ export default function Chats() {
     const built = (requests || []).map((request) => {
       const chat = current[request.id];
       const lending = request.item?.owner_id === userId;
+      const otherName =
+        (lending
+          ? request.borrower?.full_name
+          : request.item?.owner?.full_name) || "Your classmate";
+      const progress = stepsKnown
+        ? loanProgress({
+            request,
+            lending,
+            name: otherName.split(" ")[0],
+            agreement: agreementStage(
+              agreements.data.filter((a) => a.request_id === request.id),
+            ),
+            checkin: checkins.data.find((c) => c.request_id === request.id),
+          })
+        : null;
       return {
         request,
         chat,
         mode: lending ? "lending" : "borrowing",
-        otherName:
-          (lending
-            ? request.borrower?.full_name
-            : request.item?.owner?.full_name) || "Your classmate",
+        todo: progress?.yours ? progress.short : "",
+        otherName,
         otherAvatar: lending
           ? request.borrower?.avatar_url
           : request.item?.owner?.avatar_url,
@@ -148,7 +178,7 @@ export default function Chats() {
     setRows(built);
     setError("");
     setLoading(false);
-  }, [userId]);
+  }, [userId, chatsLoaded, setRows]);
 
   useEffect(() => {
     load();
@@ -160,11 +190,11 @@ export default function Chats() {
 
   // A chat notification links here with ?open=<request id>: open that chat once it has loaded.
   useEffect(() => {
-    if (!openId || loading) return;
+    if (!openId || fetching) return;
     const row = rows.find((r) => String(r.request.id) === openId);
     if (row) setOpen({ request: row.request, chat: row.chat, mode: row.mode });
     setSearchParams({}, { replace: true });
-  }, [openId, loading, rows, setSearchParams]);
+  }, [openId, fetching, rows, setSearchParams]);
 
   const closeChat = () => {
     setOpen(null);
@@ -209,7 +239,7 @@ export default function Chats() {
           <div>
             <h1>Chats</h1>
             <p className="chats-subtitle">
-              Your conversations about borrowed and lent items.
+              Plan your pickups and returns here.
             </p>
           </div>
           {counts.unread > 0 && (
@@ -288,7 +318,8 @@ export default function Chats() {
               <ChatIcon />
             </span>
             <h2>No chats yet</h2>
-            <p>A chat opens when a lender accepts a request.</p>
+            <p>A chat opens once a request is accepted.</p>
+            <HowSteps />
             <Link to="/browse" className="chats-action">
               Browse items
             </Link>
@@ -313,7 +344,7 @@ export default function Chats() {
         )}
 
         {!loading && visible.length > 0 && (
-          <Reveal as="ul" className="chats-list" step={15} resetKey={`${filter}-${search}`} noun="more chats">
+          <Reveal as="ul" className="chats-list" step={8} ahead={80} resetKey={`${filter}-${search}`} noun="more chats">
             {visible.map((row) => {
               const { request, chat, mode, otherName, otherAvatar, last } = row;
               const unread = unreadOf(row);
@@ -350,16 +381,21 @@ export default function Chats() {
                           </span>
                         )}
                       </span>
+                      {row.todo && (
+                        <span className="chats-tag chats-tag--todo">
+                          Your turn: {row.todo}
+                        </span>
+                      )}
+                      {chat.other_deleted && (
+                        <span className="chats-tag chats-tag--ended">
+                          {otherName.split(" ")[0]} deleted this chat
+                        </span>
+                      )}
                       <ChatTag chat={chat} />
                     </span>
 
                     {request.item?.photo_url && (
-                      <img
-                        className="chats-thumb"
-                        src={request.item.photo_url}
-                        alt=""
-                        loading="lazy"
-                      />
+                      <Photo className="chats-thumb" src={request.item.photo_url} />
                     )}
                   </button>
                 </li>
@@ -373,7 +409,7 @@ export default function Chats() {
         <ChatModal
           request={open.request}
           mode={open.mode}
-          chat={open.chat}
+          chat={chats[open.request.id] || open.chat}
           onClose={closeChat}
           onAgreementChanged={load}
         />

@@ -1,4 +1,4 @@
-/* components/Photo.jsx: a shimmer behind the photo until it has loaded. */
+/* components/Photo.jsx: a blurry preview (or a shimmer) until the photo has loaded. */
 .photo {
   background: linear-gradient(
     100deg,
@@ -17,6 +17,21 @@
   color: inherit;
 }
 
+/* The preview is the background, set in Photo.jsx. The half-downloaded photo is
+   moved out of view so it doesn't draw over the preview line by line. */
+.photo.has-blur:not(.is-loaded) {
+  animation: none;
+  object-position: -9999px 0;
+}
+
+.photo.has-blur.is-loaded {
+  animation: photo-sharpen 0.35s ease-out;
+}
+
+@keyframes photo-sharpen {
+  from { filter: blur(8px); }
+}
+
 @keyframes photo-shine {
   to { background-position: -200% 0; }
 }
@@ -26,5 +41,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo, .photo.is-loaded { animation: none; }
+  .photo, .photo.is-loaded, .photo.has-blur.is-loaded { animation: none; }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
+import useCachedState from "../hooks/useCachedState";
 import useItemLoans from "../hooks/useItemLoans";
 import { formatFee, ITEM_STATUS } from "../lib/itemOptions";
 import { availabilityLabel, availabilityOf } from "../lib/availability";
@@ -26,11 +27,14 @@ const STATUS_LABELS = {
 
 // The student's own items and where each one is in the review.
 // Change refreshKey to make it reload (the Lend page does this after a submit).
+const NONE = [];
+
 export default function MyListings({ refreshKey = 0 }) {
   const { session } = useSession();
   const userId = session?.user?.id;
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems, cached] = useCachedState(`listings:${userId}`, NONE);
+  const [fetching, setLoading] = useState(true);
+  const loading = fetching && !cached;
   const [error, setError] = useState("");
 
   // Deleting: which item is asking "are you sure?", which one is saving,
@@ -67,7 +71,7 @@ export default function MyListings({ refreshKey = 0 }) {
     return () => {
       active = false;
     };
-  }, [userId, refreshKey]);
+  }, [userId, refreshKey, setItems]);
 
   const handleDelete = async (item) => {
     setDeletingId(item.id);

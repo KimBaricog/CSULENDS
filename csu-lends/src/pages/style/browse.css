@@ -24,7 +24,17 @@
 .browse-sidebar {
   align-self: start;
   position: sticky;
-  top: 96px;
+  top: 94px; /* header (72px) + page padding (28px) - margin (6px), so it never moves */
+  box-sizing: border-box;
+  /* Never taller than the window: a long filter list scrolls inside the sidebar
+     instead of the whole sidebar sliding along with the items. */
+  max-height: calc(100vh - 118px);
+  max-height: calc(100dvh - 118px);
+  overflow-y: auto;
+  /* The side padding leaves room for focus outlines. The bottom margin lets it stay put
+     over the page's bottom padding at the end of the list. */
+  margin: -6px -6px -48px;
+  padding: 6px;
 }
 
 /* Desktop: heading on the left, sort on the right, grid underneath. */
@@ -345,7 +355,9 @@
     z-index: 95;
     box-sizing: border-box;
     max-height: 82%;
+    margin: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 18px 20px calc(24px + env(safe-area-inset-bottom, 0px));
     border-radius: 24px 24px 0 0;
     background: var(--background-color, #ffffff);

@@ -86,8 +86,7 @@ export default function AgreementForm({ request, onClose, onSent }) {
       <form className="sheet" role="dialog" aria-modal="true" aria-labelledby="agr-form-title" onSubmit={handleSubmit}>
         <h2 id="agr-form-title">Send an agreement</h2>
         <p className="sheet-sub">
-          When {request.borrower?.full_name || "the borrower"} accepts, it becomes a receipt that both of you keep,
-          even after this chat is deleted.
+          {request.borrower?.full_name?.split(" ")[0] || "The borrower"} checks this and accepts. You both keep a receipt.
         </p>
 
         <ul className="sheet-facts">
@@ -123,8 +122,7 @@ export default function AgreementForm({ request, onClose, onSent }) {
           </span>
           <LoanPhotoPicker files={photos} onChange={setPhotos} max={MAX_CONDITION_PHOTOS} />
           <small className="sheet-hint">
-            Show any scratches, marks or missing parts. The borrower reviews these before accepting, and they are
-            saved with the receipt.
+            Show scratches, marks or missing parts.
           </small>
         </div>
 

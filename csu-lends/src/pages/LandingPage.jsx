@@ -9,6 +9,7 @@ import CallToAction from "../components/CallToAction";
 import Footer from "../components/Footer";
 import "../components/style/landingsections.css";
 import "./style/landingpage.css";
+import Icon from "../components/Icon";
 
 const TRUST_POINTS = [
   "Meet on campus",
@@ -55,7 +56,7 @@ function LandingPage() {
               {TRUST_POINTS.map((point) => (
                 <li key={point}>
                   <span className="Landing-check" aria-hidden="true">
-                    ✓
+                    <Icon name="check" />
                   </span>
                   {point}
                 </li>

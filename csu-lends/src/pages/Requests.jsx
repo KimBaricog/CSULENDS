@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
+import useCachedState from "../hooks/useCachedState";
 import useStudentSummaries from "../hooks/useStudentSummaries";
 import AppHeader from "../components/AppHeader";
 import RequestCard from "../components/RequestCard";
@@ -13,17 +14,19 @@ import LoanReportModal from "../components/LoanReportModal";
 import { useAppData } from "../context/AppData";
 import "./style/requests.css";
 import { askConfirm } from "../lib/confirm";
+import HowItWorks from "../components/HowItWorks";
 import Reveal from "../components/Reveal";
 import { SkeletonRows } from "../components/Skeleton";
+import Icon from "../components/Icon";
 
 const TABS = [
-  { key: "borrowing", label: "Borrowing", hint: "Things you asked to borrow" },
-  { key: "lending", label: "Lending", hint: "Requests on your items" },
+  { key: "borrowing", label: "Borrowing", hint: "Items you asked for" },
+  { key: "lending", label: "Lending", hint: "Requests for your items" },
 ];
 
 const FILTERS = [
   { key: "all", label: "All" },
-  { key: "pending", label: "Pending" },
+  { key: "pending", label: "Waiting" },
   { key: "accepted", label: "Accepted" },
   { key: "returned", label: "Returned" },
   { key: "closed", label: "Closed" }, // declined or cancelled
@@ -36,6 +39,9 @@ const matchesFilter = (request, filter) => {
   return request.status === filter;
 };
 
+const NONE = [];
+const NO_ROWS = {};
+
 const BASE_COLUMNS =
   "id, item_id, borrower_id, start_date, end_date, total_fee, status, message, created_at";
 
@@ -43,13 +49,21 @@ export default function Requests() {
   const { session } = useSession();
   const userId = session?.user?.id;
 
-  const [tab, setTab] = useState("borrowing");
+  // Links can open the Lending tab with /requests?tab=lending.
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(
+    searchParams.get("tab") === "lending" ? "lending" : "borrowing",
+  );
   const [filter, setFilter] = useState("all");
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [requests, setRequests, cached] = useCachedState(
+    `requests:${userId}:${tab}`,
+    NONE,
+  );
+  const [fetching, setLoading] = useState(true);
+  const loading = fetching && !cached;
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const { chats, refreshChats, notifications } = useAppData();
+  const { chats, unreadChats, refreshChats, notifications } = useAppData();
   const latestNotificationId = notifications[0]?.id;
 
   useEffect(() => {
@@ -88,7 +102,6 @@ export default function Requests() {
           setError(
             `Could not load your requests (${fetchError.code || "error"}). Please refresh the page.`,
           );
-          setRequests([]);
         } else {
           setRequests(data || []);
         }
@@ -98,13 +111,31 @@ export default function Requests() {
     return () => {
       active = false;
     };
-  }, [tab, userId]);
+  }, [tab, userId, setRequests]);
 
   useEffect(() => {
     if (!notice) return undefined;
     const timer = setTimeout(() => setNotice(""), 4000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  // Requests on my items that need a reply, so the Lending tab shows them even while closed.
+  const [lendingWaiting, setLendingWaiting] = useCachedState(`lending-waiting:${userId}`, 0);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let active = true;
+    supabase
+      .from("borrow_requests")
+      .select("id, item:items!inner(owner_id)", { count: "exact", head: true })
+      .eq("item.owner_id", userId)
+      .eq("status", "pending")
+      .then(({ count, error: countError }) => {
+        if (active && !countError) setLendingWaiting(count ?? 0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId, tab, latestNotificationId, setLendingWaiting]);
 
   const changeTab = (key) => {
     setTab(key);
@@ -153,54 +184,62 @@ export default function Requests() {
 
   // Chat window, and the receipts (accepted agreements) for my accepted and returned loans.
   const [chatFor, setChatFor] = useState(null);
+  const [startAgreement, setStartAgreement] = useState(false);
+  const openChat = (request, withAgreement = false) => {
+    setStartAgreement(withAgreement);
+    setChatFor(request);
+  };
   const [receiptFor, setReceiptFor] = useState(null);
-  const [receipts, setReceipts] = useState({});
+  const [receipts, setReceipts] = useCachedState(`receipts:${userId}`, NO_ROWS);
+  // { [requestId]: true } when an agreement was sent but not answered yet.
+  const [sentAgreements, setSentAgreements] = useCachedState(`sent-agreements:${userId}:${tab}`, NO_ROWS);
   const agreedIds = requests
     .filter((r) => r.status === "accepted" || r.status === "returned")
     .map((r) => r.id)
     .join(",");
 
-  const loadReceipts = useCallback(async () => {
-    if (!agreedIds) return;
-    const { data } = await supabase
-      .from("agreements")
-      .select("*")
-      .in("request_id", agreedIds.split(",").map(Number))
-      .eq("status", "accepted");
-    const map = {};
-    (data || []).forEach((agreement) => {
-      map[agreement.request_id] = agreement;
-    });
-    setReceipts((current) => ({ ...current, ...map }));
-  }, [agreedIds]);
-
-  useEffect(() => {
-    loadReceipts();
-  }, [loadReceipts]);
-
   // ---------- Safe handover: check-ins, in-person checks, problem reports ----------
-  const [checkins, setCheckins] = useState({});
+  const [checkins, setCheckins] = useCachedState(`checkins:${userId}`, NO_ROWS);
   const [checkFor, setCheckFor] = useState(null); // { request, kind: "pickup" | "return" }
   const [reportFor, setReportFor] = useState(null); // { request, reason, intro, afterReport }
 
-  const loadCheckins = useCallback(async () => {
-    if (!agreedIds) return;
-    const { data } = await supabase
-      .from("loan_checkins")
-      .select("*")
-      .in("request_id", agreedIds.split(",").map(Number));
-    const map = {};
-    (data || []).forEach((row) => {
-      map[row.request_id] = row;
-    });
-    setCheckins((current) => ({ ...current, ...map }));
-  }, [agreedIds]);
+  // { [requestId]: true } once we know how far that loan is. Until then its card must
+  // not name a next step, because it could be the wrong one.
+  const [stepsKnown, setStepsKnown] = useCachedState(`steps-known:${userId}`, NO_ROWS);
+  const [stepsFailed, setStepsFailed] = useState(false);
 
-  // Reload when a new notification arrives: the other student may have just checked in.
+  // Loads the agreements and check-ins of my loans together.
+  const loadSteps = useCallback(async () => {
+    if (!agreedIds) return;
+    const ids = agreedIds.split(",").map(Number);
+    const [agreements, checkinRows] = await Promise.all([
+      supabase.from("agreements").select("*").in("request_id", ids).in("status", ["accepted", "proposed"]),
+      supabase.from("loan_checkins").select("*").in("request_id", ids),
+    ]);
+    if (agreements.error || checkinRows.error) {
+      console.error("Could not load loan steps:", agreements.error || checkinRows.error);
+      setStepsFailed(true);
+      return;
+    }
+    const accepted = {};
+    const sent = {};
+    agreements.data.forEach((agreement) => {
+      if (agreement.status === "accepted") accepted[agreement.request_id] = agreement;
+      else sent[agreement.request_id] = true;
+    });
+    const steps = Object.fromEntries(checkinRows.data.map((row) => [row.request_id, row]));
+    setSentAgreements(sent);
+    setReceipts((current) => ({ ...current, ...accepted }));
+    setCheckins((current) => ({ ...current, ...steps }));
+    setStepsKnown((current) => ({ ...current, ...Object.fromEntries(ids.map((id) => [id, true])) }));
+    setStepsFailed(false);
+  }, [agreedIds, setReceipts, setSentAgreements, setCheckins, setStepsKnown]);
+
+  // Reload when a notification or chat message arrives: the other student may have just
+  // checked in, or sent or accepted an agreement.
   useEffect(() => {
-    loadCheckins();
-    loadReceipts();
-  }, [loadCheckins, loadReceipts, latestNotificationId]);
+    loadSteps();
+  }, [loadSteps, latestNotificationId, unreadChats]);
 
   // Returns null on success, or a message for the card / popup.
   const checkin = async (request, step) => {
@@ -336,7 +375,10 @@ export default function Requests() {
   }, [requests]);
 
   const visible = sorted.filter((r) => matchesFilter(r, filter));
-  const waitingCount = counts.pending;
+  const waitingFor = {
+    borrowing: 0, // nothing for the borrower to do while waiting
+    lending: tab === "lending" && !loading ? counts.pending : lendingWaiting,
+  };
   const currentTab = TABS.find((t) => t.key === tab);
 
   return (
@@ -346,10 +388,7 @@ export default function Requests() {
       <main className="reqp-main">
         <header className="reqp-head">
           <h1>My requests</h1>
-          <p>
-            Track what you are borrowing and what classmates ask to borrow from
-            you.
-          </p>
+          <p>Everything you borrow and lend.</p>
         </header>
 
         <div className="reqp-tabs" role="tablist" aria-label="Request type">
@@ -364,23 +403,28 @@ export default function Requests() {
             >
               <strong>{t.label}</strong>
               <span>{t.hint}</span>
-              {tab === t.key && waitingCount > 0 && (
-                <em className="reqp-badge">{waitingCount}</em>
+              {waitingFor[t.key] > 0 && (
+                <em className="reqp-badge" aria-label={`${waitingFor[t.key]} need your reply`}>
+                  {waitingFor[t.key]}
+                </em>
               )}
             </button>
           ))}
         </div>
 
-        {!loading && !error && waitingCount > 0 && (
-          <div className="reqp-alert" role="status">
+        {tab === "borrowing" && waitingFor.lending > 0 && (
+          <button type="button" className="reqp-alert" onClick={() => changeTab("lending")}>
             <span aria-hidden="true">!</span>
-            {tab === "lending"
-              ? `${waitingCount} ${waitingCount === 1 ? "request needs" : "requests need"} your reply.`
-              : `${waitingCount} ${waitingCount === 1 ? "request is" : "requests are"} waiting for a reply.`}
-          </div>
+            {waitingFor.lending === 1
+              ? "Someone wants to borrow your item."
+              : `${waitingFor.lending} requests need your reply.`}
+            <strong>Reply</strong>
+          </button>
         )}
 
-        {requests.length > 0 && (
+        <HowItWorks mode={tab} />
+
+        {requests.length > 3 && (
           <div
             className="reqp-filters"
             role="group"
@@ -414,7 +458,7 @@ export default function Requests() {
         {!loading && !error && requests.length === 0 && (
           <div className="reqp-state">
             <span className="reqp-state-icon" aria-hidden="true">
-              {tab === "borrowing" ? "🔍" : "📦"}
+              <Icon name={tab === "borrowing" ? "search" : "box"} size={26} />
             </span>
             {tab === "borrowing" ? (
               <>
@@ -454,7 +498,7 @@ export default function Requests() {
         )}
 
         {!loading && (
-          <Reveal className="reqp-list" step={8} resetKey={`${tab}-${filter}`} noun="more requests">
+          <Reveal className="reqp-list" step={5} auto={false} resetKey={`${tab}-${filter}`} noun="more">
             {visible.map((request) => (
               <RequestCard
                 key={request.id}
@@ -465,8 +509,11 @@ export default function Requests() {
                 myReview={myReviews[request.id]}
                 onRate={setRatingFor}
                 chat={chats[request.id]}
-                onOpenChat={setChatFor}
+                onOpenChat={openChat}
                 receipt={receipts[request.id]}
+                stepsKnown={Boolean(stepsKnown[request.id])}
+                stepsFailed={stepsFailed}
+                agreementSent={Boolean(sentAgreements[request.id])}
                 onOpenReceipt={setReceiptFor}
                 checkin={checkins[request.id]}
                 onCheckin={checkin}
@@ -493,7 +540,8 @@ export default function Requests() {
           mode={tab}
           chat={chats[chatFor.id]}
           onClose={() => setChatFor(null)}
-          onAgreementChanged={loadReceipts}
+          startAgreement={startAgreement}
+          onAgreementChanged={loadSteps}
         />
       )}
 

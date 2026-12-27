@@ -170,7 +170,7 @@ export default function AdminReports({ onChanged }) {
       {loading && <SkeletonRows count={4} lines={3} />}
       {loadError && <p className="admin-state admin-state--error" role="alert">{loadError}</p>}
       {!loading && !loadError && reports.length === 0 && (
-        <p className="admin-state">{tab === "open" ? "No open reports. 🎉" : "No reviewed reports yet."}</p>
+        <p className="admin-state">{tab === "open" ? "No open reports." : "No reviewed reports yet."}</p>
       )}
 
       <Reveal className="admin-list" step={8} resetKey={tab} noun="more reports">

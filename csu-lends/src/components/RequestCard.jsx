@@ -5,6 +5,7 @@ import TrustCard from "./TrustCard";
 import LoanSteps from "./LoanSteps";
 import useCountdown from "../hooks/useCountdown";
 import { formatCountdown } from "../lib/chat";
+import { dueLabel, isOut, loanProgress } from "../lib/loanProgress";
 import "./style/requestcard.css";
 import { askConfirm } from "../lib/confirm";
 import Photo from "./Photo";
@@ -37,6 +38,8 @@ function ChatCountdown({ closesAt }) {
 
 // One request. mode is "borrowing" (I asked for someone's item) or "lending" (someone asked for mine).
 // onChangeStatus(request, newStatus) returns null on success, or an error message.
+// receipt: the accepted agreement. agreementSent: one is waiting for the borrower's answer.
+// stepsKnown: false while the agreement and check-ins are still loading.
 // checkin / onCheckin / onOpenCheck / onReport drive the safe-handover steps (see LoanSteps).
 export default function RequestCard({
   request,
@@ -48,6 +51,9 @@ export default function RequestCard({
   chat,
   onOpenChat,
   receipt,
+  agreementSent,
+  stepsKnown = true,
+  stepsFailed = false,
   onOpenReceipt,
   checkin,
   onCheckin,
@@ -65,6 +71,17 @@ export default function RequestCard({
   const otherName = otherPerson?.full_name || "A classmate";
   const otherId = lending ? request.borrower_id : item?.owner_id;
   const firstName = otherName.split(" ")[0];
+
+  const progress = loanProgress({
+    request,
+    lending,
+    name: firstName,
+    agreement: receipt ? "accepted" : agreementSent ? "sent" : "none",
+    checkin,
+  });
+  const loadingSteps = request.status === "accepted" && !stepsKnown;
+  const due = isOut(request, checkin) ? dueLabel(request) : null;
+  const canChat = Boolean(chat && onOpenChat && (request.status === "accepted" || request.status === "returned"));
 
   const change = async (newStatus, question) => {
     if (question && !(await askConfirm(question))) return;
@@ -86,8 +103,8 @@ export default function RequestCard({
       <div className="reqcard-body">
         <div className="reqcard-top">
           <h2>{item?.name || "Item no longer available"}</h2>
-          <span className={`reqcard-pill ${status.className}`}>
-            {lending && request.status === "pending" ? "New request" : status.text}
+          <span className={`reqcard-pill ${due?.late ? "reqcard-pill--late" : status.className}`}>
+            {due ? due.text : lending && request.status === "pending" ? "New request" : status.text}
           </span>
         </div>
 
@@ -112,33 +129,44 @@ export default function RequestCard({
         </p>
 
         {request.message && <p className="reqcard-message">“{request.message}”</p>}
-
-        {request.status === "accepted" && item && (
-          <p className="reqcard-info">
-            {lending
-              ? `Meet at ${item.pickup_spot}. ${request.total_fee > 0 ? `Collect ₱${request.total_fee} in cash.` : ""}`
-              : `Meet ${otherName} at ${item.pickup_spot}. ${request.total_fee > 0 ? `Pay ₱${request.total_fee} in cash.` : ""}`}
-          </p>
-        )}
       </div>
 
       {/* Full card width, so steps and buttons are not squeezed beside the photo on phones. */}
       <div className="reqcard-footer">
         {chat?.returned_at && <ChatCountdown closesAt={chat.closes_at} />}
 
+        {loadingSteps && onCheckin && (
+          <p className="reqcard-stepsnote" role="status">
+            {stepsFailed ? "Could not load the next step. Please refresh the page." : "Loading next step..."}
+          </p>
+        )}
+
+        {progress && !loadingSteps && onCheckin && (
+          <LoanSteps
+            request={request}
+            lending={lending}
+            progress={progress}
+            checkin={checkin}
+            onCheckin={(step) => onCheckin(request, step)}
+            onOpenCheck={(kind) => onOpenCheck(request, kind)}
+            onOpenChat={canChat ? (startAgreement) => onOpenChat(request, startAgreement) : undefined}
+            onReport={(reason) => onReport(request, reason)}
+          />
+        )}
+
         {error && <p className="reqcard-error" role="alert">{error}</p>}
 
         <div className="reqcard-actions">
-          {chat && (request.status === "accepted" || request.status === "returned") && onOpenChat && (
+          {canChat && (
             <button type="button" className="reqcard-btn reqcard-btn--chat" onClick={() => onOpenChat(request)}>
-              Chat
+              Chat with {firstName}
               {chat.unread > 0 && <span className="reqcard-unread">{chat.unread}</span>}
             </button>
           )}
 
           {receipt && onOpenReceipt && (
             <button type="button" className="reqcard-btn reqcard-btn--plain" onClick={() => onOpenReceipt(receipt)}>
-              Receipt {receipt.receipt_code}
+              View receipt
             </button>
           )}
 
@@ -194,19 +222,6 @@ export default function RequestCard({
             )
           )}
         </div>
-
-        {(request.status === "accepted" || request.status === "returned") && onCheckin && (
-          <LoanSteps
-            request={request}
-            lending={lending}
-            receipt={receipt}
-            checkin={checkin}
-            otherFirstName={firstName}
-            onCheckin={(step) => onCheckin(request, step)}
-            onOpenCheck={(kind) => onOpenCheck(request, kind)}
-            onReport={(reason) => onReport(request, reason)}
-          />
-        )}
       </div>
     </article>
   );

@@ -107,7 +107,7 @@ export async function findActiveLoans(uid) {
 const storagePath = (url, bucket) => {
   const marker = `/object/public/${bucket}/`;
   const index = url ? url.indexOf(marker) : -1;
-  return index >= 0 ? decodeURIComponent(url.slice(index + marker.length)) : null;
+  return index >= 0 ? decodeURIComponent(url.slice(index + marker.length).split(/[?#]/)[0]) : null;
 };
 
 // Anonymizes the account (see supabase/sql/delete_account.sql), then removes the

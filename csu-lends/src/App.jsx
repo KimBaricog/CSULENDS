@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import "./App.css";
 import LandingPage from "./pages/LandingPage";
@@ -9,7 +10,6 @@ import Requests from "./pages/Requests";
 import Profile from "./pages/Profile";
 import StudentProfile from "./pages/StudentProfile";
 import Notifications from "./pages/Notifications";
-import AdminPanel from "./pages/AdminPanel";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 import AppLayout from "./components/AppLayout";
@@ -17,15 +17,22 @@ import Chats from "./pages/Chats";
 import Settings from "./pages/Settings";
 import AppearanceSettings from "./pages/settings/AppearanceSettings";
 import NotificationSettings from "./pages/settings/NotificationSettings";
-import SecuritySettings from "./pages/settings/SecuritySettings";
-import DeleteAccount from "./pages/settings/DeleteAccount";
 import HouseRules from "./pages/settings/HouseRules";
-import LegalPage from "./pages/LegalPage";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
+import SplashScreen from "./components/SplashScreen";
 import RouteEffects from "./components/RouteEffects";
 import { COOKIES, PRIVACY, TERMS } from "./lib/legal";
+
+// Pages most visits never open are downloaded only when needed, so the app starts
+// faster. The everyday pages above stay in the main file, so switching is instant.
+const AdminPanel = lazy(() => import("./pages/AdminPanel"));
+const LegalPage = lazy(() => import("./pages/LegalPage"));
+const SecuritySettings = lazy(() => import("./pages/settings/SecuritySettings"));
+const DeleteAccount = lazy(() => import("./pages/settings/DeleteAccount"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+
+const later = (page) => <Suspense fallback={<SplashScreen />}>{page}</Suspense>;
 
 function App() {
   return (
@@ -36,23 +43,23 @@ function App() {
         <Route path="/settings/appearance" element={<AppearanceSettings />} />
         <Route path="/settings/rules" element={<HouseRules />} />
         {/* Public so it can still show "deleted" after signing the student out. */}
-        <Route path="/settings/delete-account" element={<DeleteAccount />} />
+        <Route path="/settings/delete-account" element={later(<DeleteAccount />)} />
         <Route element={<ProtectedRoute />}>
           <Route
             path="/settings/notifications"
             element={<NotificationSettings />}
           />
-          <Route path="/settings/security" element={<SecuritySettings />} />
+          <Route path="/settings/security" element={later(<SecuritySettings />)} />
         </Route>
-        <Route path="/terms" element={<LegalPage doc={TERMS} />} />
-        <Route path="/privacy" element={<LegalPage doc={PRIVACY} />} />
-        <Route path="/cookies" element={<LegalPage doc={COOKIES} />} />
+        <Route path="/terms" element={later(<LegalPage doc={TERMS} />)} />
+        <Route path="/privacy" element={later(<LegalPage doc={PRIVACY} />)} />
+        <Route path="/cookies" element={later(<LegalPage doc={COOKIES} />)} />
         <Route path="/" element={<Browse />} />
         <Route path="/landingpage" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/forgot-password" element={later(<ForgotPassword />)} />
+        <Route path="/reset-password" element={later(<ResetPassword />)} />
         {/* Everything below needs a login. AppLayout adds the bottom bar, notifications, and chat counts. */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
@@ -63,7 +70,7 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/students/:id" element={<StudentProfile />} />
             <Route element={<AdminRoute />}>
-              <Route path="/admin" element={<AdminPanel />} />
+              <Route path="/admin" element={later(<AdminPanel />)} />
             </Route>
             <Route path="/chats" element={<Chats />} />
           </Route>

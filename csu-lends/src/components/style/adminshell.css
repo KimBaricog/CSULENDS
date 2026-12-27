@@ -74,6 +74,7 @@
   flex-direction: column;
   gap: 14px;
   overflow-y: auto;
+  overscroll-behavior: contain; /* reaching the end of the menu doesn't scroll the page */
 }
 
 .adm-navgroup {

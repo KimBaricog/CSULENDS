@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { formatDay } from "../lib/chat";
+import { askConfirm } from "../lib/confirm";
 import LoanPhotos from "./LoanPhotos";
+import Icon from "./Icon";
 
 const STATUS = {
   proposed: { text: "Waiting for the borrower", className: "agr-pill--wait" },
@@ -40,11 +42,22 @@ export default function AgreementCard({ agreement, mode, onRespond, onCancel, on
     setBusy(false);
   };
 
+  const decline = async () => {
+    const ok = await askConfirm({
+      title: "Decline this agreement?",
+      message: "The lender can send you a new one.",
+      confirmText: "Decline",
+      cancelText: "Go back",
+      danger: true,
+    });
+    if (ok) run(() => onRespond(agreement, false));
+  };
+
   return (
     <div className="agr" role="group" aria-label="Agreement">
       <div className="agr-top">
         <strong>Agreement</strong>
-        <span className={`agr-pill ${status.className}`}>{status.text}</span>
+        <span className={`agr-pill ${status.className}`}>{proposed && !lending ? "Your answer needed" : status.text}</span>
       </div>
 
       <dl className="agr-rows">
@@ -64,14 +77,14 @@ export default function AgreementCard({ agreement, mode, onRespond, onCancel, on
         <div className="agr-condition-head">
           <strong>Item condition</strong>
           {reviewed ? (
-            <span className="agr-check">✓ Reviewed by the borrower {formatStamp(agreement.condition_reviewed_at)}</span>
+            <span className="agr-check"><Icon name="check" /> Reviewed by the borrower {formatStamp(agreement.condition_reviewed_at)}</span>
           ) : (
             proposed && <span className="agr-check agr-check--wait">Not reviewed yet</span>
           )}
         </div>
         <p>{agreement.condition_notes || "No condition notes were given."}</p>
         <LoanPhotos paths={photos} label="Condition photo" />
-        {!photos.length && <p className="agr-condition-none">No condition photos. Ask for some in the chat if you need them.</p>}
+        {!photos.length && <p className="agr-condition-none">No photos. You can ask for some in the chat.</p>}
       </div>
 
       {error && <p className="agr-error" role="alert">{error}</p>}
@@ -79,36 +92,36 @@ export default function AgreementCard({ agreement, mode, onRespond, onCancel, on
       <div className="agr-actions">
         {proposed && !lending && !reviewed && (
           <div className="agr-review">
-            <p>
-              Look at the notes and every photo. If something is unclear, ask in the chat first. You will check the
-              item in person again at pickup.
-            </p>
+            <p><strong>1 of 2</strong> · Read the condition{photos.length > 0 && " and open the photos"}.</p>
             <button
               type="button"
               className="agr-btn agr-btn--primary"
               disabled={busy}
               onClick={() => run(() => onReviewCondition(agreement))}
             >
-              {busy ? "Saving..." : "I reviewed the item's condition"}
+              {busy ? "Saving..." : "Looks good, next"}
+            </button>
+          </div>
+        )}
+
+        {proposed && !lending && reviewed && (
+          <div className="agr-review">
+            <p><strong>2 of 2</strong> · Accept to confirm the loan.</p>
+            <button
+              type="button"
+              className="agr-btn agr-btn--primary"
+              disabled={busy}
+              onClick={() => run(() => onRespond(agreement, true))}
+            >
+              {busy ? "Saving..." : "Accept agreement"}
             </button>
           </div>
         )}
 
         {proposed && !lending && (
-          <>
-            <button
-              type="button"
-              className="agr-btn agr-btn--primary"
-              disabled={busy || !reviewed}
-              title={reviewed ? undefined : "Review the item's condition first"}
-              onClick={() => run(() => onRespond(agreement, true))}
-            >
-              {busy && reviewed ? "Saving..." : "Accept agreement"}
-            </button>
-            <button type="button" className="agr-btn agr-btn--plain" disabled={busy} onClick={() => run(() => onRespond(agreement, false))}>
+            <button type="button" className="agr-btn agr-btn--plain" disabled={busy} onClick={decline}>
               Decline
             </button>
-          </>
         )}
 
         {proposed && lending && (

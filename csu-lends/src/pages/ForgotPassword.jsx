@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase.js";
 import AuthShell from "../components/AuthShell.jsx";
+import Icon from "../components/Icon";
 
 const RESEND_WAIT = 60; // seconds, so the email limit is not used up by repeated taps
 
@@ -50,7 +51,7 @@ export default function ForgotPassword() {
     return (
       <AuthShell navText="Remembered it?" navLink="/login" navLabel="Log in">
         <div className="login-form">
-          <span className="auth-badge" aria-hidden="true">✉</span>
+          <span className="auth-badge" aria-hidden="true"><Icon name="mail" /></span>
           <h1 className="login-title">Check your email</h1>
           <p className="login-subtitle">
             If an account uses <strong>{sentTo}</strong>, we sent it a link to

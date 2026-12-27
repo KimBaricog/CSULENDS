@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import useSignedUrl from "../hooks/useSignedUrl";
 import { LOAN_PHOTOS_BUCKET } from "../lib/loanPhotos";
 import "./style/loanphotos.css";
+import Icon from "./Icon";
 
 function Thumb({ path, index, label, onOpen }) {
   const url = useSignedUrl(path, LOAN_PHOTOS_BUCKET);
@@ -67,7 +68,7 @@ export default function LoanPhotos({ paths = [], label = "photo" }) {
               onClick={() => setOpenUrl("")}
               aria-label="Close photo"
             >
-              ×
+              <Icon name="close" />
             </button>
           </div>,
           document.body,
@@ -97,7 +98,7 @@ export function LoanPhotoPicker({ files, onChange, max }) {
             aria-label={`Remove photo ${index + 1}`}
             onClick={() => onChange(files.filter((_, i) => i !== index))}
           >
-            ×
+            <Icon name="close" />
           </button>
         </span>
       ))}

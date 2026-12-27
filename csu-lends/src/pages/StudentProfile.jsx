@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { addAvatars } from "../lib/avatars";
 import useSession from "../hooks/useSession";
+import useCachedState from "../hooks/useCachedState";
 import AppHeader from "../components/AppHeader";
 import ProfileHeader from "../components/ProfileHeader";
 import ReviewList from "../components/ReviewList";
@@ -22,6 +23,8 @@ const ITEM_COLUMNS =
 const REVIEW_COLUMNS =
   "id, rating, comment, reviewee_role, item_name, created_at, reviewer:profiles!reviewer_id(id, full_name, avatar_url)";
 
+const EMPTY = { summary: null, items: [], reviews: [] };
+
 // Another student's public profile: who they are, what they lend, and what people say.
 export default function StudentProfile() {
   const { id } = useParams();
@@ -29,10 +32,10 @@ export default function StudentProfile() {
   const userId = session?.user?.id;
   const isSelf = Boolean(id) && id === userId;
 
-  const [summary, setSummary] = useState(null);
-  const [items, setItems] = useState([]);
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [data, setData, cached] = useCachedState(`student:${id}`, EMPTY);
+  const { summary, items, reviews } = data;
+  const [fetching, setLoading] = useState(true);
+  const loading = fetching && !cached;
   const [selectedItem, setSelectedItem] = useState(null);
   const itemLoans = useItemLoans(items.map((item) => item.id));
 
@@ -59,16 +62,19 @@ export default function StudentProfile() {
     ]).then(async ([summaryResult, itemsResult, reviewsResult]) => {
       const [withPicture] = await addAvatars(summaryResult.data || []);
       if (!active) return;
-      setSummary(withPicture || null);
-      setItems(itemsResult.data || []);
-      setReviews(reviewsResult.data || []);
+      // If part of a refresh fails, keep what was already on screen.
+      setData((current) => ({
+        summary: summaryResult.error ? current.summary : withPicture || null,
+        items: itemsResult.error ? current.items : itemsResult.data || [],
+        reviews: reviewsResult.error ? current.reviews : reviewsResult.data || [],
+      }));
       setLoading(false);
     });
 
     return () => {
       active = false;
     };
-  }, [id, isSelf]);
+  }, [id, isSelf, setData]);
 
   // Your own profile has its own page, with editing.
   if (isSelf) return <Navigate to="/profile" replace />;

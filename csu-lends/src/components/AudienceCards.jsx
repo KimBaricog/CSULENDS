@@ -1,3 +1,5 @@
+import Icon from "./Icon";
+
 const BORROWERS = [
   "Search items shared by students on campus",
   "Pick your dates and see the total fee before you ask",
@@ -18,7 +20,7 @@ function Checklist({ items }) {
       {items.map((text) => (
         <li key={text}>
           <span className="ls-tick" aria-hidden="true">
-            ✓
+            <Icon name="check" />
           </span>
           {text}
         </li>

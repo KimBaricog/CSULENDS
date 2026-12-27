@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { supabase } from "../lib/supabase";
+import useCachedState from "./useCachedState";
 
 // Gives you { [itemId]: [{ start_date, end_date }, ...] } with the accepted,
 // not-yet-returned loans of the items you pass in. Items with no loans are left
 // out. Pass the result for one item to availabilityOf() in lib/availability.
 // It loads quietly: if it fails, items simply show no borrowed status.
 export default function useItemLoans(ids) {
-  const [loans, setLoans] = useState({});
+  const [loans, setLoans] = useCachedState("item-loans", {});
   const key = [...new Set(ids.filter((id) => id != null).map(String))]
     .sort()
     .join(",");
@@ -38,7 +39,7 @@ export default function useItemLoans(ids) {
     return () => {
       active = false;
     };
-  }, [key]);
+  }, [key, setLoans]);
 
   return loans;
 }

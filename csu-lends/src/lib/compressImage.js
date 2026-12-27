@@ -26,6 +26,17 @@ export async function compressImage(
   }
 }
 
+// A 16px copy of the photo, used as its blurry preview (see photoBlur.js).
+// Safari can't write WebP and gives a PNG instead, which is fine at this size.
+export async function makeThumbnail(file) {
+  const source = await decode(file);
+  try {
+    return await draw(source, 16, 0.6, "image/webp");
+  } finally {
+    source.close?.();
+  }
+}
+
 // Reads the photo. createImageBitmap respects the phone's rotation; some browsers
 // can't use it on every file, so an <img> is the fallback.
 async function decode(file) {
@@ -45,7 +56,7 @@ async function decode(file) {
   }
 }
 
-async function draw(source, maxSize, quality) {
+async function draw(source, maxSize, quality, type = "image/jpeg") {
   const w0 = source.naturalWidth || source.width;
   const h0 = source.naturalHeight || source.height;
   const scale = Math.min(1, maxSize / Math.max(w0, h0));
@@ -61,5 +72,5 @@ async function draw(source, maxSize, quality) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(source, 0, 0, width, height);
 
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }

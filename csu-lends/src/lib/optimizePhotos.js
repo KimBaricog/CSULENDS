@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { compressImage } from "./compressImage";
+import { splitPhotoUrl, withBlur } from "./photoBlur";
 
 const BUCKET = "item-photos";
 const BIG = 400 * 1024; // photos above this are shrunk
@@ -7,7 +8,7 @@ const MARKER = `/object/public/${BUCKET}/`;
 
 const pathOf = (url) => {
   const at = (url || "").indexOf(MARKER);
-  return at === -1 ? null : decodeURIComponent(url.slice(at + MARKER.length).split("?")[0]);
+  return at === -1 ? null : decodeURIComponent(url.slice(at + MARKER.length).split(/[?#]/)[0]);
 };
 
 async function sizeOf(url) {
@@ -21,6 +22,7 @@ async function sizeOf(url) {
 
 // Admin tool: finds item photos that are too big, shrinks them in this browser,
 // uploads the small copy (cached for a year), points the item at it and removes the old file.
+// Photos that have no blurry preview yet get one too.
 // onProgress({ done, total, saved, current }) is called as it goes. Returns the same summary.
 export async function optimizeItemPhotos(adminId, onProgress = () => {}) {
   const { data: items, error } = await supabase
@@ -29,17 +31,19 @@ export async function optimizeItemPhotos(adminId, onProgress = () => {}) {
     .not("photo_url", "is", null);
   if (error) throw error;
 
-  const result = { done: 0, total: items.length, shrunk: 0, saved: 0, failed: 0, current: "" };
+  const result = { done: 0, total: items.length, shrunk: 0, blurred: 0, saved: 0, failed: 0, current: "" };
   for (const item of items) {
     result.current = item.name;
     onProgress({ ...result });
     try {
       const before = await sizeOf(item.photo_url);
-      if (before > BIG) {
+      const needsBlur = !splitPhotoUrl(item.photo_url).blur;
+      if (before > BIG || needsBlur) {
         const res = await fetch(item.photo_url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Photo download failed (${res.status})`);
         const blob = await res.blob();
         const original = new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" });
-        const small = await compressImage(original);
+        const small = before > BIG ? await compressImage(original) : original;
 
         if (small !== original && small.size < original.size) {
           const path = `${adminId}/optimized/${item.id}-${Date.now()}.jpg`;
@@ -51,7 +55,7 @@ export async function optimizeItemPhotos(adminId, onProgress = () => {}) {
           const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(path);
           const { error: updErr } = await supabase
             .from("items")
-            .update({ photo_url: pub.publicUrl })
+            .update({ photo_url: await withBlur(pub.publicUrl, small) })
             .eq("id", item.id);
           if (updErr) {
             await supabase.storage.from(BUCKET).remove([path]);
@@ -62,6 +66,15 @@ export async function optimizeItemPhotos(adminId, onProgress = () => {}) {
           if (oldPath) await supabase.storage.from(BUCKET).remove([oldPath]);
           result.shrunk += 1;
           result.saved += original.size - small.size;
+        } else if (needsBlur) {
+          const photoUrl = await withBlur(item.photo_url, original);
+          if (!splitPhotoUrl(photoUrl).blur) throw new Error("Could not make the blurry preview");
+          const { error: updErr } = await supabase
+            .from("items")
+            .update({ photo_url: photoUrl })
+            .eq("id", item.id);
+          if (updErr) throw updErr;
+          result.blurred += 1;
         }
       }
     } catch (e) {
