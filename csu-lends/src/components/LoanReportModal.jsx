@@ -8,9 +8,10 @@ import "./style/chat.css"; // shared popup ("sheet") styles
 const MAX_REPORT_PHOTOS = 3;
 
 // Report a problem with a loan to the admins. role: "borrower" | "lender".
+// canSayNotReceived: also offer "I did not get the item".
 // onDone() runs after the report is saved.
-export default function LoanReportModal({ request, role, defaultReason, intro, onClose, onDone }) {
-  const reasons = REASONS_FOR[role];
+export default function LoanReportModal({ request, role, defaultReason, intro, canSayNotReceived, onClose, onDone }) {
+  const reasons = canSayNotReceived ? ["not_received", ...REASONS_FOR[role]] : REASONS_FOR[role];
   const [reason, setReason] = useState(defaultReason || reasons[0]);
   const [details, setDetails] = useState("");
   const [photos, setPhotos] = useState([]);

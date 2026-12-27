@@ -18,6 +18,7 @@ import HowItWorks from "../components/HowItWorks";
 import Reveal from "../components/Reveal";
 import { SkeletonRows } from "../components/Skeleton";
 import Icon from "../components/Icon";
+import { autoConfirmText } from "../lib/loanProgress";
 
 const TABS = [
   { key: "borrowing", label: "Borrowing", hint: "Items you asked for" },
@@ -50,7 +51,7 @@ export default function Requests() {
   const userId = session?.user?.id;
 
   // Links can open the Lending tab with /requests?tab=lending.
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState(
     searchParams.get("tab") === "lending" ? "lending" : "borrowing",
   );
@@ -63,7 +64,7 @@ export default function Requests() {
   const loading = fetching && !cached;
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const { chats, unreadChats, refreshChats, notifications } = useAppData();
+  const { chats, unreadChats, refreshChats, notifications, refreshPickups } = useAppData();
   const latestNotificationId = notifications[0]?.id;
 
   useEffect(() => {
@@ -140,6 +141,7 @@ export default function Requests() {
   const changeTab = (key) => {
     setTab(key);
     setFilter("all");
+    if (askedId) setSearchParams({}, { replace: true }); // they chose to look elsewhere
   };
 
   // Returns null on success, or a message to show on the card.
@@ -253,8 +255,20 @@ export default function Requests() {
         : "Could not save. Please try again.";
     }
     setCheckins((current) => ({ ...current, [request.id]: data }));
+    if (step === "received") refreshPickups();
+    if (step === "handed_over") {
+      // They are still together, so this is the best moment to confirm.
+      const borrower = request.borrower?.full_name?.split(" ")[0] || "the borrower";
+      askConfirm({
+        title: data.pickup_problem_at
+          ? `${borrower} reported a problem before`
+          : `Ask ${borrower} to confirm now, before you leave.`,
+        message: data.pickup_problem_at ? "An admin will check it." : autoConfirmText(data),
+        confirmText: "OK",
+        cancelText: "",
+      });
+    }
     const messages = {
-      handed_over: "Handover saved. The borrower will check the item.",
       received: "Pickup confirmed. Enjoy, and return it on time.",
       returned: "Saved. The lender will check the item and confirm.",
     };
@@ -262,8 +276,19 @@ export default function Requests() {
     return null;
   };
 
+  // Asks the borrower again to confirm the pickup.
+  const remind = async (request) => {
+    const { data, error: rpcError } = await supabase.rpc("remind_pickup", { p_request: request.id });
+    if (rpcError) {
+      return rpcError.code === "P0001" ? rpcError.message : "Could not send. Please try again.";
+    }
+    setCheckins((current) => ({ ...current, [request.id]: data }));
+    setNotice("Reminder sent.");
+    return null;
+  };
+
   const openCheck = async (request, kind) => {
-    const pickedUp = checkins[request.id]?.received_at;
+    const pickedUp = checkins[request.id]?.received_at || checkins[request.id]?.handed_over_at;
     // The loan never happened (no-show): nothing to compare, just close it.
     if (kind === "return" && !pickedUp) {
       const ok = await askConfirm({
@@ -281,8 +306,40 @@ export default function Requests() {
     setCheckFor({ request, kind });
   };
 
-  const report = (request, reason, extra = {}) =>
-    setReportFor({ request, reason, ...extra });
+  // reason "pickup": the borrower answered "No, there's a problem" to "Did you get it?".
+  const report = (request, reason, extra = {}) => {
+    const c = checkins[request.id];
+    const canSayNotReceived =
+      tab === "borrowing" && Boolean(c?.auto_confirm_at) && (!c.received_at || c.received_auto);
+    if (reason !== "pickup") return setReportFor({ request, reason, canSayNotReceived, ...extra });
+    return setReportFor({
+      request,
+      reason: canSayNotReceived ? "not_received" : "condition_mismatch",
+      canSayNotReceived,
+      intro: canSayNotReceived
+        ? "Send this and the pickup will not confirm by itself. An admin will check."
+        : undefined,
+    });
+  };
+
+  // The "Did you get it?" banner links here with ?pickup=<request> or ?problem=<request>.
+  const pickupId = searchParams.get("pickup");
+  const problemId = searchParams.get("problem");
+  const askedId = Number(pickupId || problemId);
+  useEffect(() => {
+    if (!askedId) return;
+    if (tab !== "borrowing") {
+      setTab("borrowing");
+      return;
+    }
+    const request = requests.find((r) => r.id === askedId);
+    if (!request || !stepsKnown[askedId] || !checkins[askedId]?.handed_over_at) return; // still loading
+    setSearchParams({}, { replace: true });
+    if (request.status !== "accepted" || checkins[askedId].received_at) return; // already answered
+    if (pickupId) setCheckFor({ request, kind: "pickup" });
+    else report(request, "pickup");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedId, pickupId, tab, requests, stepsKnown, checkins]);
 
   // In-person check: pickup (borrower) or return (lender).
   const confirmCheck = async () => {
@@ -517,6 +574,7 @@ export default function Requests() {
                 onOpenReceipt={setReceiptFor}
                 checkin={checkins[request.id]}
                 onCheckin={checkin}
+                onRemind={remind}
                 onOpenCheck={openCheck}
                 onReport={report}
               />
@@ -568,11 +626,14 @@ export default function Requests() {
           role={tab === "lending" ? "lender" : "borrower"}
           defaultReason={reportFor.reason}
           intro={reportFor.intro}
+          canSayNotReceived={reportFor.canSayNotReceived}
           onClose={() => setReportFor(null)}
           onDone={async () => {
             const after = reportFor.afterReport;
             setReportFor(null);
             if (after) await after();
+            loadSteps();
+            refreshPickups();
             setNotice("Report sent. An admin will review it and contact you.");
           }}
         />

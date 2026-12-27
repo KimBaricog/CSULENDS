@@ -1,6 +1,7 @@
 // Reasons a student can give when reporting a problem with a loan.
-// The database accepts the same keys (see safe_handover.sql).
+// The database accepts the same keys (see safe_handover.sql and pickup_confirm.sql).
 export const LOAN_REPORT_REASONS = {
+  not_received: "I did not get the item",
   condition_mismatch: "The item does not match the agreement",
   no_show: "The other student did not show up",
   return_not_confirmed: "I returned it, but the lender has not confirmed",

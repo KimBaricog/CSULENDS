@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
+import { rememberPage } from "../lib/lastPage";
 import "./style/offline.css";
 
 const TITLES = [
@@ -29,9 +30,10 @@ const TITLES = [
 // Small things every page should do:
 // - start at the top when you open a new page (but keep your spot when you go Back),
 // - name the browser tab after the page,
+// - remember the last page, for the Back button in Settings,
 // - tell the student when they lose their internet connection.
 export default function RouteEffects() {
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const navType = useNavigationType();
   const [online, setOnline] = useState(() => navigator.onLine);
 
@@ -42,6 +44,8 @@ export default function RouteEffects() {
     const match = TITLES.find(([path]) => pathname.startsWith(path));
     document.title = match ? `${match[1]} · CSULends` : "CSULends";
   }, [pathname, hash, navType]);
+
+  useEffect(() => rememberPage(pathname, search), [pathname, search]);
 
   useEffect(() => {
     const up = () => setOnline(true);

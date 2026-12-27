@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import "./style/confirm.css";
 
+// Without cancelText it is a message with one button.
 // The look of the app's "Are you sure?" dialog. Open it with askConfirm() from lib/confirm.jsx.
 export default function ConfirmDialog({ title, message, confirmText, cancelText, danger, onDone }) {
   const confirmRef = useRef(null);
@@ -26,9 +27,11 @@ export default function ConfirmDialog({ title, message, confirmText, cancelText,
         <h2 id="confirm-title">{title}</h2>
         {message && <p id="confirm-message">{message}</p>}
         <div className="confirm-actions">
-          <button ref={cancelRef} type="button" className="confirm-btn" onClick={() => onDone(false)}>
-            {cancelText}
-          </button>
+          {cancelText && (
+            <button ref={cancelRef} type="button" className="confirm-btn" onClick={() => onDone(false)}>
+              {cancelText}
+            </button>
+          )}
           <button
             ref={confirmRef}
             type="button"

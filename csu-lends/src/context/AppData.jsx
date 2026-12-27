@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useCachedState from "../hooks/useCachedState";
+import usePickups from "../hooks/usePickups";
 
 // Notifications and unread chats, shared by the header bell, the bottom bar, and the Requests page.
 const EMPTY = {
@@ -11,6 +12,8 @@ const EMPTY = {
   unreadNotifications: 0,
   chats: {},
   unreadChats: 0,
+  pickups: [],
+  refreshPickups: () => {},
   markRead: async () => {},
   markAllRead: async () => {},
   refreshNotifications: () => {},
@@ -47,6 +50,8 @@ export function AppDataProvider({ children }) {
     if (!error) setNotifications(data || []);
     setNotificationsFetched(true);
   }, [userId, setNotifications]);
+
+  const { pickups, refreshPickups } = usePickups(userId, notifications[0]?.id, refreshNotifications);
 
   // Chats I am in that are still open, keyed by request id. Chats I deleted are left out.
   // other_deleted: the other student deleted it. can_delete: deleting is set up in the
@@ -139,12 +144,14 @@ export function AppDataProvider({ children }) {
       chats,
       chatsLoaded,
       unreadChats: Object.values(chats).reduce((total, chat) => total + (chat.unread || 0), 0),
+      pickups,
+      refreshPickups,
       markRead,
       markAllRead,
       refreshNotifications,
       refreshChats,
     }),
-    [notifications, notificationsLoaded, chats, chatsLoaded, markRead, markAllRead, refreshNotifications, refreshChats]
+    [notifications, notificationsLoaded, chats, chatsLoaded, pickups, refreshPickups, markRead, markAllRead, refreshNotifications, refreshChats]
   );
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;

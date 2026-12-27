@@ -10,6 +10,7 @@ import {
   SettingsRow,
   SettingsShell,
 } from "../components/settings/SettingsUI";
+import { getLastPage } from "../lib/lastPage";
 import { getThemePref } from "../lib/theme";
 import { downloadMyData } from "../lib/account";
 import { CONTACT_EMAIL } from "../lib/policies";
@@ -66,8 +67,10 @@ export default function Settings() {
     navigate("/");
   };
 
+  const back = { to: getLastPage() || (user ? "/browse" : "/"), label: "Back" };
+
   return (
-    <SettingsShell title="Settings">
+    <SettingsShell title="Settings" back={back}>
       {user ? (
         <SettingsGroup>
           <Link to="/profile" className="st-profile">

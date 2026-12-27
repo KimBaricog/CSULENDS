@@ -28,7 +28,10 @@ function Timeline({ report }) {
   const steps = [
     ["Borrower reviewed the condition", report.condition_reviewed_at],
     ["Lender handed it over", report.handed_over_at],
-    ["Borrower checked and received it", report.received_at],
+    [
+      report.received_auto ? "Pickup confirmed automatically (no answer)" : "Borrower checked and received it",
+      report.received_at,
+    ],
     ["Borrower says it was returned", report.returned_claimed_at],
     [
       report.return_condition_ok === false
@@ -145,8 +148,15 @@ export default function AdminLoanReports({ onChanged }) {
       );
       setReports([]);
     } else {
+      // Pickups nobody answered. Without pickup_confirm.sql this fails and nothing is marked.
+      const { data: auto } = await supabase
+        .from("loan_checkins")
+        .select("request_id")
+        .in("request_id", (data || []).map((r) => r.request_id))
+        .eq("received_auto", true);
+      const autoIds = new Set((auto || []).map((row) => row.request_id));
       setLoadError("");
-      setReports(data || []);
+      setReports((data || []).map((r) => ({ ...r, received_auto: autoIds.has(r.request_id) })));
     }
     setLoading(false);
   }, [tab]);

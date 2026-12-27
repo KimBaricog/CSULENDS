@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import ConfirmDialog from "../components/ConfirmDialog";
 
 // A friendlier window.confirm that matches the app. Resolves true or false.
+// cancelText: "" shows only the main button.
 //   if (!(await askConfirm({ title: "Decline this request?", confirmText: "Decline", danger: true }))) return;
 export function askConfirm({
   title,

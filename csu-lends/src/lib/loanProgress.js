@@ -29,6 +29,24 @@ export function dueLabel(request) {
   return { text: `Due in ${days} days`, late: false };
 }
 
+const REMIND_EVERY_HOURS = 3; // the database checks this too
+
+// "Dec 28, 9:09 PM"
+const formatTime = (value) =>
+  new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+// When an unanswered pickup confirms by itself. Empty when pickup_confirm.sql is not installed.
+export function autoConfirmText(checkin) {
+  if (!checkin?.auto_confirm_at) return "";
+  return new Date(checkin.auto_confirm_at) <= new Date()
+    ? "It will confirm by itself soon."
+    : `It confirms by itself ${formatTime(checkin.auto_confirm_at)}.`;
+}
+
+export const remindedRecently = (checkin) =>
+  Boolean(checkin?.reminded_at) &&
+  Date.now() - new Date(checkin.reminded_at).getTime() < REMIND_EVERY_HOURS * 3600000;
+
 // Where a loan is and what happens next:
 //   step   index in LOAN_STEPS (4 = finished)
 //   yours  true when this student has to do something
@@ -63,10 +81,22 @@ export function loanProgress({ request, lending, name, agreement, checkin }) {
   }
 
   if (agreement === "accepted") {
+    if (c.handed_over_at && c.pickup_problem_at) {
+      return lending
+        ? wait(2, `${name} reported a problem. An admin will check.`)
+        : { ...wait(2, "You reported a problem. An admin will check."), action: "check-pickup" };
+    }
+    const auto = autoConfirmText(c);
+    if (c.handed_over_at) {
+      return lending
+        ? {
+            ...wait(2, `Waiting for ${name} to confirm the pickup. ${auto}`.trim()),
+            action: auto ? "remind" : null,
+          }
+        : todo(2, `Did you get the item from ${name}? ${auto}`.trim(), "Confirm the pickup", "confirm-pickup");
+    }
     if (lending) {
-      return c.handed_over_at
-        ? wait(2, `Waiting for ${name} to confirm the pickup.`)
-        : todo(2, `Meet ${name} at ${spot}${fee && ` and collect ${fee} cash`}.`, "Hand over the item", "handed_over");
+      return todo(2, `Meet ${name} at ${spot}${fee && ` and collect ${fee} cash`}.`, "Hand over the item", "handed_over");
     }
     return todo(2, `Meet ${name} at ${spot}${fee && ` with ${fee} cash`}.`, "Pick up the item", "check-pickup");
   }

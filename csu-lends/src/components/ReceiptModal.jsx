@@ -61,7 +61,7 @@ export default function ReceiptModal({ agreement, checkin, onClose }) {
             <div><dt>Handed over (lender)</dt><dd>{formatStamp(checkin.handed_over_at)}</dd></div>
           )}
           {checkin?.received_at && (
-            <div><dt>Checked and received (borrower)</dt><dd>{formatStamp(checkin.received_at)}</dd></div>
+            <div><dt>{checkin.received_auto ? "Pickup confirmed automatically" : "Checked and received (borrower)"}</dt><dd>{formatStamp(checkin.received_at)}</dd></div>
           )}
           {checkin?.returned_claimed_at && (
             <div><dt>Returned (borrower)</dt><dd>{formatStamp(checkin.returned_claimed_at)}</dd></div>

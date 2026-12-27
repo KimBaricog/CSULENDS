@@ -146,6 +146,12 @@
   cursor: pointer;
 }
 
+.loansteps-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted-font-color, #667385);
+}
+
 .loansteps-error {
   margin: 10px 0 0;
   color: var(--error-text-color, #b42318);

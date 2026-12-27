@@ -57,6 +57,7 @@ export default function RequestCard({
   onOpenReceipt,
   checkin,
   onCheckin,
+  onRemind,
   onOpenCheck,
   onReport,
 }) {
@@ -145,9 +146,11 @@ export default function RequestCard({
           <LoanSteps
             request={request}
             lending={lending}
+            name={firstName}
             progress={progress}
             checkin={checkin}
             onCheckin={(step) => onCheckin(request, step)}
+            onRemind={onRemind && (() => onRemind(request))}
             onOpenCheck={(kind) => onOpenCheck(request, kind)}
             onOpenChat={canChat ? (startAgreement) => onOpenChat(request, startAgreement) : undefined}
             onReport={(reason) => onReport(request, reason)}
