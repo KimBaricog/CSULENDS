@@ -6,7 +6,7 @@ import useProfile from "../hooks/useProfile";
 import AppHeader from "../components/AppHeader";
 import MyListings from "../components/MyListings";
 import { compressImage } from "../lib/compressImage";
-import { withBlur } from "../lib/photoBlur";
+import { linkRefused, withBlur } from "../lib/photoBlur";
 import VerifyNotice from "../components/VerifyNotice";
 import {
   CATEGORIES,
@@ -159,7 +159,7 @@ export default function Lend() {
     const photoUrl = await withBlur(urlData.publicUrl, photo);
 
     // 2. Save the item. It always starts as "pending" until an admin approves it.
-    const { error: insertError } = await supabase.from("items").insert({
+    const item = {
       owner_id: userId,
       name: name.trim(),
       description: description.trim() || null,
@@ -170,7 +170,14 @@ export default function Lend() {
       fee_per_day: Number(fee),
       photo_url: photoUrl,
       status: ITEM_STATUS.PENDING,
-    });
+    };
+    let { error: insertError } = await supabase.from("items").insert(item);
+    // The preview is only an extra: never let it stop a listing.
+    if (linkRefused(insertError) && photoUrl !== urlData.publicUrl) {
+      ({ error: insertError } = await supabase
+        .from("items")
+        .insert({ ...item, photo_url: urlData.publicUrl }));
+    }
 
     if (insertError) {
       await supabase.storage.from("item-photos").remove([path]); // don't leave an orphan photo

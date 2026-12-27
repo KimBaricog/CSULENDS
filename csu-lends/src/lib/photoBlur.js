@@ -21,6 +21,10 @@ export function splitPhotoUrl(url) {
   };
 }
 
+// True when the database refused a link because of its length or format
+// (23514 = check rule, 22001 = too long). The same link without a preview may still fit.
+export const linkRefused = (error) => error?.code === "23514" || error?.code === "22001";
+
 // Adds the blurry preview of `file` to its link. A preview is a nice extra:
 // if it can't be made, the plain link is returned.
 export async function withBlur(url, file) {

@@ -41,12 +41,15 @@ export default function PhotoOptimizer() {
           <span className="photoopt-status" role="status">
             {running
               ? `${p.done} of ${p.total} checked${p.current ? ` · ${p.current}` : ""}`
-              : `Done: ${p.shrunk} shrunk, ${p.blurred} previews added, ${mb(p.saved)} saved${p.failed ? `, ${p.failed} failed (see error log)` : ""}.`}
+              : `Done: ${p.shrunk} shrunk, ${p.blurred} previews added, ${mb(p.saved)} saved${p.failed ? `, ${p.failed} failed` : ""}.`}
           </span>
         )}
       </div>
       {running && p && (
         <progress className="photoopt-bar" max={p.total || 1} value={p.done} />
+      )}
+      {!running && p?.reason && (
+        <p className="admin-state admin-state--error" role="alert">Reason: {p.reason}</p>
       )}
       {error && <p className="admin-state admin-state--error" role="alert">{error}</p>}
     </section>
