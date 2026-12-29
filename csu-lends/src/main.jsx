@@ -3,10 +3,13 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App.jsx";
 import "./theme.css";
+import "./lib/install"; // listens for the browser's install offer from the start
+import { startAnalytics } from "./lib/analytics";
 import { applyTheme, watchSystemTheme } from "./lib/theme";
 
 applyTheme();
 watchSystemTheme();
+startAnalytics(); // only if the student said yes before
 
 // After an update is published, a tab that was already open can ask for a page file that
 // no longer exists. Reload once to get the new version (at most once a minute).

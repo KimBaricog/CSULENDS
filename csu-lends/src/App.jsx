@@ -20,6 +20,7 @@ import NotificationSettings from "./pages/settings/NotificationSettings";
 import HouseRules from "./pages/settings/HouseRules";
 import NotFound from "./pages/NotFound";
 import SplashScreen from "./components/SplashScreen";
+import ConsentBox from "./components/ConsentBox";
 import RouteEffects from "./components/RouteEffects";
 import { COOKIES, PRIVACY, TERMS } from "./lib/legal";
 
@@ -77,6 +78,7 @@ function App() {
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <ConsentBox />
     </BrowserRouter>
   );
 }

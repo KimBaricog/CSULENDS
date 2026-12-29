@@ -8,7 +8,7 @@
 
 import { CONTACT_EMAIL } from "./policies";
 
-export const LEGAL_UPDATED = "December 12, 2026";
+export const LEGAL_UPDATED = "December 29, 2026";
 
 const contactLine = `Email ${CONTACT_EMAIL}. We aim to reply within 15 days.`;
 
@@ -31,7 +31,7 @@ export const PRIVACY = {
       id: "what-we-collect",
       title: "What we collect",
       body: [
-        "We only collect what the app needs to work:",
+        "We collect what the app needs to work and, only if you agree, a few usage counts:",
         {
           list: [
             "Account details: your name, email address and program. If you sign in with Google, we receive your name, email address and Google profile picture from Google. We never see your Google password.",
@@ -42,6 +42,7 @@ export const PRIVACY = {
             "Chats: messages and photos you send in a loan chat, and any message you report.",
             "Notifications: the notifications we send you. If you turn on push notifications, we also store a technical address for your device so we can deliver them.",
             "Technical information: when you were last active (so admins can see who is online), and error reports that include the page you were on and your browser type. Our hosting providers also keep standard server logs, such as IP addresses.",
+            "Usage counts, only if you said yes: page visits (the page, the site you came from, your country, and your type of device and browser), and searches that found nothing. We save these without your name or account.",
           ],
         },
       ],
@@ -55,6 +56,7 @@ export const PRIVACY = {
             "To run the app: create your account, show listings, send and track requests, open chats, and send notifications. We need this to provide the service you signed up for.",
             "To keep the community safe: verify that users are CSU students, review listings, handle reports, and act on rule-breaking. This is our legitimate interest in a safe and trustworthy app.",
             "To fix problems: error reports help us find and fix bugs.",
+            "To improve the app: if you agree, usage counts show us which pages students use and which items they look for but cannot find. We also add up records the app already keeps, such as how many students finished a loan.",
             "Push notifications are sent only if you turn them on. You can turn them off at any time in Settings.",
           ],
         },
@@ -83,7 +85,7 @@ export const PRIVACY = {
         {
           list: [
             "Supabase: our database, login system and file storage.",
-            "Vercel: hosts the website.",
+            "Vercel: hosts the website and, only if you agree, counts page visits (Vercel Web Analytics).",
             "Google: only if you choose \"Continue with Google\" to sign in. The Google button image is also loaded from Google's servers.",
             "Your browser's push service (for example Google, Apple or Mozilla): only if you turn on push notifications.",
           ],
@@ -100,6 +102,7 @@ export const PRIVACY = {
             "Chats and chat photos are deleted 24 hours after the item is marked as returned.",
             "Verification photos are deleted after an admin approves or rejects your request. We keep only the decision.",
             "When you delete a listing, it is hidden from everyone. We keep a record of it so past requests, receipts and ratings still make sense.",
+            "Searches that found nothing are deleted after 90 days. They are saved as a word and a count, so we cannot tell who searched. Page visit counts are kept by Vercel for as long as our plan allows.",
             "Error reports are kept only as long as we need them to fix problems.",
             "Your account information is kept while your account is active. You can delete your account at any time in Settings, under Delete account.",
             "When you delete your account, we remove your profile details, photos, listings, notifications and verification records, and sign you out everywhere. Past loans, receipts and ratings stay for the other students, shown as \"Deleted user\", so their history stays accurate.",
@@ -117,7 +120,7 @@ export const PRIVACY = {
             "be informed about how your information is used (this policy);",
             "access the information we hold about you and get a copy of it (Settings, Download your data);",
             "correct information that is wrong or out of date (you can edit most of it yourself in Profile);",
-            "object to how we use your information, or withdraw your consent;",
+            "object to how we use your information, or withdraw your consent (for usage counts: Settings, Count my visits);",
             "have your information deleted or blocked, including deleting your account (Settings, Delete account);",
             "get your information in a format you can take elsewhere;",
             "claim damages, and file a complaint with the National Privacy Commission (privacy.gov.ph).",
@@ -249,7 +252,7 @@ export const COOKIES = {
   title: "Cookie Policy",
   updated: LEGAL_UPDATED,
   intro:
-    "This policy explains what CSULends stores in your browser. In short: we only store what the app needs to work, plus your theme choice. We do not use advertising or tracking cookies.",
+    "This policy explains what CSULends stores in your browser. In short: we only store what the app needs to work, plus the choices you make, such as your theme. If you agree, we also count visits, without cookies. We do not use advertising or tracking cookies.",
   sections: [
     {
       id: "what",
@@ -285,6 +288,24 @@ export const COOKIES = {
                 "Until you choose System again or clear your browser data",
               ],
               [
+                "csulends-usage-counts",
+                "Remembers if you said yes or no to counting your visits, so we do not ask again.",
+                "Strictly necessary",
+                "Stays until you clear your browser data",
+              ],
+              [
+                "csulends-howto-closed",
+                "Remembers that you closed the \"How it works\" steps.",
+                "Preference (you ask for it)",
+                "Until you open them again or clear your browser data",
+              ],
+              [
+                "csulends-reloaded-at",
+                "Stops the page from reloading again and again after an update.",
+                "Strictly necessary",
+                "Until you close the tab",
+              ],
+              [
                 "Service worker and push subscription",
                 "Delivers push notifications. Only set up if you turn notifications on.",
                 "Preference (you ask for it)",
@@ -299,14 +320,22 @@ export const COOKIES = {
       id: "third-party",
       title: "Other websites",
       body: [
-        "When you choose \"Continue with Google\", you go to Google's sign-in page. Google may use its own cookies there under Google's privacy policy. CSULends has no analytics, no ads, and no social media trackers.",
+        "When you choose \"Continue with Google\", you go to Google's sign-in page. Google may use its own cookies there under Google's privacy policy. CSULends has no ads and no social media trackers.",
       ],
     },
     {
-      id: "consent",
-      title: "Why there is no cookie banner",
+      id: "usage",
+      title: "Counting visits, only if you agree",
       body: [
-        "Everything listed above is either needed for the app to work, or saved only because you asked for it (your theme and notifications). Storage like this does not need a separate consent pop-up. If we ever add analytics or anything else that is not needed to run the app, we will ask for your permission first and update this policy.",
+        "The first time you open CSULends, we ask if we can count your visit. Until you say yes, nothing is counted. The app works the same if you say no.",
+        "If you say yes, we count:",
+        {
+          list: [
+            "Page visits, with Vercel Web Analytics: the page you opened, the site you came from, your country, and your type of device and browser. It does not use cookies. We remove anything in the page address that points to a student, a loan or a login.",
+            "Searches that found nothing: only the words and how many times they were searched, never who searched. We skip searches that look like an email address or a phone or student number, and delete them after 90 days.",
+          ],
+        },
+        "You can change your answer at any time in Settings, under Count my visits. Your answer is saved on this device, so we ask again on a new one. Everything else we store is needed for the app to work, or saved because you asked for it.",
       ],
     },
     {

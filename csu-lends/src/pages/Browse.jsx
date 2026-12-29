@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useSession from "../hooks/useSession";
 import useCachedState from "../hooks/useCachedState";
+import { countMissedSearch } from "../lib/analytics";
 import { getCached, setCached } from "../lib/pageCache";
 import useStudentSummaries from "../hooks/useStudentSummaries";
 import useItemLoans from "../hooks/useItemLoans";
@@ -269,6 +270,17 @@ export default function Browse() {
     filters.freeOnly ||
     filters.maxFee < MAX_FEE ||
     filters.pickups.length > 0;
+
+  // A search that found nothing tells us what students want. Wait until they stop typing.
+  const missedSearch =
+    !loading && !error && total === 0 && filters === DEFAULT_FILTERS && search === debouncedSearch
+      ? search
+      : "";
+  useEffect(() => {
+    if (!missedSearch) return undefined;
+    const timer = setTimeout(() => countMissedSearch(missedSearch), 2000);
+    return () => clearTimeout(timer);
+  }, [missedSearch]);
 
   // The Filters button counts only the filters that live inside the panel
   // (the category chips are always visible on phones).

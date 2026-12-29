@@ -1,7 +1,7 @@
 // CSULends house rules, shown in Settings and as part of the Terms and Conditions.
 import { MAX_FEE } from "./itemOptions";
 
-export const RULES_UPDATED = "December 3, 2026";
+export const RULES_UPDATED = "December 29, 2026";
 export const CONTACT_EMAIL = "kimbaricog4@gmail.com"; // who students contact about policies and their data
 
 export const POLICIES = [
@@ -85,6 +85,7 @@ export const POLICIES = [
       "We collect what the app needs to work: your name, email, program, profile details, listings, requests, messages, ratings, and verification information.",
       "Other students can see your name, program, ratings, verified badge, and your approved listings. They cannot see your email.",
       "Verification information is used only to confirm that you are a CSU student and is visible only to admins.",
+      "If you agree, we also count page visits and searches that found nothing, without your name. You can turn this off in Settings.",
       "Chat messages and photos are deleted after the chat closes. We do not sell your data.",
       `Download your data or delete your account in Settings, under Privacy and data. For anything else, contact ${CONTACT_EMAIL}.`,
     ],

@@ -73,7 +73,10 @@ function Block({ block }) {
 export default function LegalPage({ doc }) {
   useEffect(() => {
     document.title = `${doc.title} · CSULends`;
-    window.scrollTo(0, 0);
+    // A link like /cookies#usage opens at that section.
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
   }, [doc]);
 
   return (

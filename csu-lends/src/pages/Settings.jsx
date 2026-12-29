@@ -10,7 +10,9 @@ import {
   SettingsRow,
   SettingsShell,
 } from "../components/settings/SettingsUI";
+import { setUsageChoice, useUsageChoice } from "../lib/analytics";
 import { getLastPage } from "../lib/lastPage";
+import InstallApp from "../components/settings/InstallApp";
 import { getThemePref } from "../lib/theme";
 import { downloadMyData } from "../lib/account";
 import { CONTACT_EMAIL } from "../lib/policies";
@@ -32,6 +34,7 @@ export default function Settings() {
 
   const [downloading, setDownloading] = useState(false);
   const [toast, setToast] = useState("");
+  const counting = useUsageChoice() === "yes";
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -126,6 +129,8 @@ export default function Settings() {
         </SettingsGroup>
       )}
 
+      <InstallApp />
+
       <SettingsGroup title="Preferences">
         <SettingsRow
           icon="moon"
@@ -142,6 +147,14 @@ export default function Settings() {
             to="/settings/notifications"
           />
         )}
+        <SettingsRow
+          icon="info"
+          tone="teal"
+          label="Count my visits"
+          description="Which pages and searches are used. No names."
+          value={counting ? "On" : "Off"}
+          onClick={() => setUsageChoice(counting ? "no" : "yes")}
+        />
       </SettingsGroup>
 
       {user && (

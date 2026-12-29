@@ -258,9 +258,13 @@
 .st-block ul + p {
   margin-top: 10px;
 }
-.st-block ul {
+.st-block ul,
+.st-block ol {
   margin: 8px 0 0;
   padding-left: 20px;
+}
+.st-block ol {
+  margin-top: 0;
 }
 .st-block li + li {
   margin-top: 4px;

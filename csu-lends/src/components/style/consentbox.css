@@ -1,0 +1,71 @@
+/* "Can we count your visit?" Both answers look the same on purpose. */
+.consent {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 55; /* over the bottom bar, under popups */
+  box-sizing: border-box;
+  width: 360px;
+  max-width: calc(100% - 24px);
+  padding: 16px;
+  border: 1px solid var(--border-color, #d5dbe3);
+  border-radius: 18px;
+  background: var(--background-color, #ffffff);
+  color: var(--primary-font-color, #12202e);
+  font-family: var(--font-family, Poppins, system-ui, sans-serif);
+  box-shadow: 0 16px 40px rgba(18, 32, 46, 0.22);
+}
+.consent h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.consent p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted-font-color, #667385);
+}
+.consent a {
+  color: var(--primary-color, #2557e8);
+}
+.consent-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.consent-actions button {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color, #d5dbe3);
+  border-radius: 12px;
+  background: var(--surface-color, #eef1f5);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.consent-actions button:hover {
+  border-color: var(--primary-color, #2557e8);
+}
+.consent-actions button:focus-visible,
+.consent a:focus-visible {
+  outline: 3px solid var(--primary-color, #2557e8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .consent {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    width: auto;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  /* Clear of the bottom bar on the pages that have one. */
+  body:has(.bottomnav) .consent {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+}

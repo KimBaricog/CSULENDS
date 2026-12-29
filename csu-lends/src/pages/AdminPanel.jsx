@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import useProfile from "../hooks/useProfile";
 import Avatar from "../components/Avatar";
 import AdminIcon from "../components/admin/AdminIcons";
+import AdminInsights from "../components/AdminInsights";
 import AdminOverview from "../components/AdminOverview";
 import AdminReview from "../components/AdminReview";
 import AdminUsers from "../components/AdminUsers";
@@ -22,6 +23,7 @@ const REFRESH_MS = 30000;
 
 const SECTIONS = [
   { key: "overview", label: "Overview", icon: "grid", desc: "How CSULends is doing right now." },
+  { key: "insights", label: "Insights", icon: "chart", desc: "Where students stop, and what they want." },
   { key: "review", label: "Item review", icon: "box", group: "Moderation", desc: "Approve or reject new listings before students see them." },
   { key: "verify", label: "Verifications", icon: "shield", group: "Moderation", desc: "Check school IDs and class schedules." },
   { key: "loans", label: "Loan problems", icon: "alert", group: "Moderation", desc: "Damage, no-shows and returns students reported." },
@@ -211,6 +213,7 @@ export default function AdminPanel() {
               !error && <OverviewSkeleton />
             ))}
 
+          {section === "insights" && <AdminInsights />}
           {section === "review" && <AdminReview onChanged={loadStats} />}
           {section === "verify" && <AdminVerifications onChanged={loadStats} />}
           {section === "reports" && <AdminReports onChanged={loadStats} />}
