@@ -3,7 +3,8 @@ import { getCached, hasCached, setCached } from "../lib/pageCache";
 
 const read = (key, initial) => (hasCached(key) ? getCached(key) : initial);
 
-// useState that remembers its value under `key` after the page closes.
+// useState that remembers its value under `key` after the page closes
+// (and, for the main pages, after the site closes: see lib/pageCache.js).
 //   const [rows, setRows, cached] = useCachedState(`rows:${userId}`, EMPTY);
 // cached: true once there is a remembered value, so the page can skip its skeleton.
 // When the key changes (another tab or student), the value for the new key is shown.

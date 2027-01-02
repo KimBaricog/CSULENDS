@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { supabase } from "../lib/supabase";
+import { fetchMyProfile } from "../lib/myProfile";
+import { getCached, setCached } from "../lib/pageCache";
 import useSession from "./useSession";
 
 // One profile shared by the whole app, so the header, menus and pages don't each
@@ -17,16 +18,13 @@ const subscribe = (listener) => {
 function load(userId) {
   if (inFlight?.userId === userId) return inFlight.promise;
   const request = { userId };
-  request.promise = supabase
-    .from("profiles")
-    .select("id, full_name, program, is_admin, is_verified, avatar_url")
-    .eq("id", userId)
-    .maybeSingle()
+  request.promise = fetchMyProfile(userId)
     .then(({ data, error }) => {
       if (inFlight !== request) return; // replaced by a newer request
       inFlight = null;
       // If a refresh fails, keep showing what we already have.
       const keep = error && state.userId === userId;
+      if (!error) setCached(`profile:${userId}`, data);
       state = { userId, profile: keep ? state.profile : data, loaded: true };
       listeners.forEach((listener) => listener());
     });
@@ -41,6 +39,8 @@ export function refreshProfile(userId) {
 }
 
 // Returns the signed-in student's row from the profiles table (includes is_admin).
+// While loading is true, profile can be the one saved on the last visit: fine for showing
+// a name or picture, but wait for loading before deciding what the student may do.
 export default function useProfile() {
   const { session, loading: sessionLoading } = useSession();
   const shared = useSyncExternalStore(subscribe, getState);
@@ -52,7 +52,7 @@ export default function useProfile() {
 
   const ready = Boolean(userId) && shared.loaded && shared.userId === userId;
   return {
-    profile: ready ? shared.profile : null,
+    profile: ready ? shared.profile : (userId && getCached(`profile:${userId}`)) || null,
     loading: sessionLoading || (Boolean(userId) && !ready),
   };
 }

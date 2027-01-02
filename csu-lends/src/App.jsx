@@ -21,6 +21,7 @@ import HouseRules from "./pages/settings/HouseRules";
 import NotFound from "./pages/NotFound";
 import SplashScreen from "./components/SplashScreen";
 import ConsentBox from "./components/ConsentBox";
+import InstallTip from "./components/InstallTip";
 import RouteEffects from "./components/RouteEffects";
 import { COOKIES, PRIVACY, TERMS } from "./lib/legal";
 
@@ -79,6 +80,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       <ConsentBox />
+      <InstallTip />
     </BrowserRouter>
   );
 }

@@ -250,9 +250,9 @@ export const TERMS = {
 export const COOKIES = {
   path: "/cookies",
   title: "Cookie Policy",
-  updated: LEGAL_UPDATED,
+  updated: "January 2, 2027",
   intro:
-    "This policy explains what CSULends stores in your browser. In short: we only store what the app needs to work, plus the choices you make, such as your theme. If you agree, we also count visits, without cookies. We do not use advertising or tracking cookies.",
+    "This policy explains what CSULends stores in your browser. In short: we only store what the app needs to work and open quickly, plus the choices you make, such as your theme. If you agree, we also count visits, without cookies. We do not use advertising or tracking cookies.",
   sections: [
     {
       id: "what",
@@ -274,6 +274,12 @@ export const COOKIES = {
                 "Keeps you logged in.",
                 "Strictly necessary",
                 "Until you log out or the session ends",
+              ],
+              [
+                "csulends-saved-pages",
+                "Keeps a copy of the pages you last saw, such as listings, your requests, notifications and profile, so they show right away next time. Chats are not saved here.",
+                "Functional (opens faster)",
+                "Until you log out. Not used after 7 days without a visit",
               ],
               [
                 "csulends-cleanup-at",
@@ -298,6 +304,12 @@ export const COOKIES = {
                 "Remembers that you closed the \"How it works\" steps.",
                 "Preference (you ask for it)",
                 "Until you open them again or clear your browser data",
+              ],
+              [
+                "csulends-install-tip",
+                "Remembers that you closed the tip about adding CSULends to your home screen.",
+                "Preference (you ask for it)",
+                "Until you close the tab, or until you clear your browser data if you chose \"Don't show this again\"",
               ],
               [
                 "csulends-reloaded-at",
@@ -335,7 +347,7 @@ export const COOKIES = {
             "Searches that found nothing: only the words and how many times they were searched, never who searched. We skip searches that look like an email address or a phone or student number, and delete them after 90 days.",
           ],
         },
-        "You can change your answer at any time in Settings, under Count my visits. Your answer is saved on this device, so we ask again on a new one. Everything else we store is needed for the app to work, or saved because you asked for it.",
+        "You can change your answer at any time in Settings, under Count my visits. Your answer is saved on this device, so we ask again on a new one. Everything else we store is needed for the app to work or open quickly, or saved because you asked for it.",
       ],
     },
     {

@@ -1,0 +1,33 @@
+/* "Add CSULends to your home screen". The box itself is styled in consentbox.css. */
+.installtip-never {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.installtip-never input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary-color, #2557e8);
+}
+.consent .installtip-never + .consent-actions {
+  margin-top: 4px;
+}
+.consent .installtip-go {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--primary-color, #2557e8);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}

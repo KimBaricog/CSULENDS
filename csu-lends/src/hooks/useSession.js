@@ -1,16 +1,22 @@
 import { useSyncExternalStore } from "react";
-import { supabase } from "../lib/supabase";
-import { clearCache } from "../lib/pageCache";
+import { readSavedSession, supabase } from "../lib/supabase";
+import { clearCache, openCache } from "../lib/pageCache";
 
 // One session shared by the whole app. It is checked once when the app starts, so
 // opening another page never has to wait for it again.
-let state = { session: null, loading: true };
+// Someone who was logged in last time sees their saved pages right away, while the
+// login is checked in the background.
+const savedSession = readSavedSession();
+openCache(savedSession?.user.id);
+let state = { session: savedSession, loading: !savedSession };
 let started = false;
 const listeners = new Set();
 
-function update(session) {
+function update(checked) {
+  // No answer but the login is still saved: the connection failed, they did not log out.
+  const session = checked || readSavedSession();
   // Another student (or nobody) is signed in now: forget the previous one's pages.
-  if (state.session?.user?.id !== session?.user?.id) clearCache();
+  if (state.session?.user?.id !== session?.user?.id) clearCache(session?.user?.id);
   state = { session, loading: false };
   listeners.forEach((listener) => listener());
 }

@@ -1,3 +1,4 @@
+import { fetchMyProfile } from "./myProfile";
 import { supabase } from "./supabase";
 
 // ---------- Download my data ----------
@@ -19,7 +20,7 @@ export async function downloadMyData(user) {
     verification,
     loanReports,
   ] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
+    fetchMyProfile(uid),
     supabase.from("items").select("*").eq("owner_id", uid),
     supabase.from("borrow_requests").select("*").eq("borrower_id", uid),
     supabase

@@ -7,6 +7,7 @@ const isApple =
   /iphone|ipad|ipod/i.test(ua) ||
   (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1); // newer iPads say they are a Mac
 const isAndroid = /android/i.test(ua);
+export const onPhone = isApple || isAndroid;
 const inOtherApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(ua); // opened inside Facebook etc.
 
 let installBox = null; // the browser's install box, ready to open
